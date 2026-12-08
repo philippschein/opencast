@@ -19,6 +19,11 @@ assert {
   res.headers["content-type"]: contains xml
 }
 
+script:post-response {
+  const match = res.getBody().match(/<mp:mediapackage[^>]*\sid="([^"]+)"/);
+  if (match) bru.setVar("eventId_ingest_wd_id", match[1]);
+}
+
 tests {
   test("Ingest media package with workflow ID should start noop workflow and return workflow XML", function() {
     const body = res.getBody();

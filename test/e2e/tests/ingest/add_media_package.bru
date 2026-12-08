@@ -22,6 +22,11 @@ assert {
   res.headers["content-type"]: contains xml
 }
 
+script:post-response {
+  const match = res.getBody().match(/<mp:mediapackage[^>]*\sid="([^"]+)"/);
+  if (match) bru.setVar("eventId_add_media_package", match[1]);
+}
+
 tests {
   test("Direct addMediaPackage should return workflow XML", function() {
     const body = res.getBody();
