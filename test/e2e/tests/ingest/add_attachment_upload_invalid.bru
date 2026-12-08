@@ -19,9 +19,3 @@ body:multipart-form {
 assert {
   res.status: eq 400
 }
-
-tests {
-  test("Add attachment with invalid XML should return 400", function() {
-    expect(res.status).to.equal(400);
-  });
-}

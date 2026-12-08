@@ -13,9 +13,3 @@ delete {
 assert {
   res.status: eq 404
 }
-
-tests {
-  test("Delete non-existent recording should return 404", function() {
-    expect(res.status).to.equal(404);
-  });
-}

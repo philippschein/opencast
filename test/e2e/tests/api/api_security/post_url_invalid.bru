@@ -18,11 +18,3 @@ body:form-urlencoded {
 assert {
   res.status: eq 400
 }
-
-tests {
-  test("Signing with a malformed valid-until date should be rejected", function() {
-    // Currently fails: Opencast returns 500 ('UTC date string is malformed')
-    // instead of the documented 400 for an invalid datetime value.
-    expect(res.status).to.equal(400);
-  });
-}

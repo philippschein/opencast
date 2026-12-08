@@ -17,9 +17,3 @@ body:form-urlencoded {
 assert {
   res.status: eq 400
 }
-
-tests {
-  test("Creating a playlist from malformed JSON should be rejected", function() {
-    expect(res.status).to.equal(400);
-  });
-}

@@ -13,10 +13,3 @@ put {
 assert {
   res.status: eq 400
 }
-
-tests {
-  test("Create MediaPackage with invalid ID should fail", function() {
-    // Verifies that error is handled correctly and doesn't return 200
-    expect(res.status).to.not.equal(200);
-  });
-}
