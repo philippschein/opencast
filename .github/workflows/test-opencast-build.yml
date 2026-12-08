@@ -171,12 +171,26 @@ jobs:
           jq -r '.workflows.workflow.state' < instances.json | tee status
           grep -q SUCCEEDED status
 
+      - name: set up node.js for bruno tests
+        if: matrix.java == 21
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          cache: npm
+          cache-dependency-path: test/e2e/package-lock.json
+
+      - name: install bruno cli
+        if: matrix.java == 21
+        continue-on-error: true
+        working-directory: test/e2e
+        run: npm ci
+
       - name: run bruno tests
         if: matrix.java == 21
         continue-on-error: true
         working-directory: test/e2e
         run: |
-          npx -y @usebruno/cli run tests -r \
+          npx bru run tests -r \
             --env local \
             --env-var searchBaseUrl=http://localhost:8081 \
             --env-var password=opencast \
