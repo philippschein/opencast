@@ -11,16 +11,19 @@ post {
 }
 
 body:form-urlencoded {
-  name: Bruno_New_Group
+  name: {{groupName}}
   description: A group created via Bruno test suite
   roles: ROLE_USER
   members: admin
 }
 
-vars:post-response {
-  groupId: "bruno_new_group"
+assert {
+  res.status: eq 201
 }
 
-assert {
-  res.status: in [201, 409]
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  const groupName = "Bruno_New_Group_" + Math.floor(Math.random() * 10000000);
+  bru.setVar("groupName", groupName);
+  bru.setVar("groupId", groupName.toLowerCase().replace(/\W/g, "_"));
 }
