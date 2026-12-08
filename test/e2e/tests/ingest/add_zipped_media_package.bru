@@ -11,6 +11,7 @@ post {
 }
 
 body:multipart-form {
+  workflowDefinitionId: noop
   BODY: @file(mediapackage.zip) @contentType(application/zip)
 }
 
@@ -20,11 +21,11 @@ assert {
 }
 
 tests {
-  test("Zipped ingest should return workflow XML", function() {
+  test("Zipped ingest should return noop workflow XML", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.match(/<(wf:)?workflow/);
     expect(body).to.include("state=\"INSTANTIATED\"");
-    expect(body).to.include("schedule-and-upload");
+    expect(body).to.include("<wf:template>noop</wf:template>");
   });
 }
