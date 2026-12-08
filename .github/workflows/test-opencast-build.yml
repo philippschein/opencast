@@ -177,8 +177,7 @@ jobs:
         working-directory: test/e2e
         run: |
           npx -y @usebruno/cli run tests -r \
-            --env opencast_develop \
-            --env-var baseUrl=http://localhost:8080 \
+            --env local \
             --env-var searchBaseUrl=http://localhost:8081 \
             --env-var password=opencast \
             --format html --output results.html \
