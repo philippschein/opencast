@@ -14,3 +14,9 @@ script:pre-request {
     bru.setVar("searchBaseUrl", baseUrl);
   }
 }
+
+docs {
+  # /search
+  
+  The requests create nothing and do not depend on each other. Add new requests at the end and send them to `{{searchBaseUrl}}`, the node running the search service. The folder script sets it to `{{baseUrl}}` if it is empty.
+}
