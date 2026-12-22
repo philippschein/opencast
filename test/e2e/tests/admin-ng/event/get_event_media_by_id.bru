@@ -1,0 +1,38 @@
+meta {
+  name: get_event_media_by_id
+  type: http
+  seq: 56
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgUploadEventId}}/asset/media/{{adminNgMediaId}}.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      id: "string",
+      type: "string",
+      mimetype: "string",
+      tags: listOf("string"),
+      url: "string",
+      size: "integer",
+      checksum: "string",
+      reference: "string",
+      duration: "integer|null",
+      has_audio: "boolean",
+      has_video: "boolean",
+      has_subtitle: "boolean",
+      streams: { audio: listOf("any"), video: listOf("any"), subtitle: listOf("any") }
+    });
+  });
+}

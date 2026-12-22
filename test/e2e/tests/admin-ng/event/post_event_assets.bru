@@ -1,0 +1,25 @@
+meta {
+  name: post_event_assets
+  type: http
+  seq: 37
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/assets
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  metadata: {"assets":{"options":[{"id":"track_presenter","type":"track","flavorType":"presenter","flavorSubType":"source","multiple":false}]},"processing":{"workflow":"noop","configuration":{}}}
+  track_presenter.0: @file(test.mp4)
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:post-response {
+  const { waitForWorkflows } = require("./lib/jobs.js");
+  await waitForWorkflows(require("axios"), bru, bru.getVar("adminNgEventId"));
+}

@@ -1,0 +1,26 @@
+meta {
+  name: get_event_has_active_transaction
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/hasActiveTransaction
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/plain
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    // Opencast sends this JSON as text/plain.
+    const body = res.getBody();
+    checkJson(typeof body === "string" ? JSON.parse(body) : body, { active: "boolean" });
+  });
+}

@@ -1,0 +1,24 @@
+meta {
+  name: get_event_asset_publications
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/asset/publication/publications.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), listOf({ id: "string", channel: "string", mimetype: "string", tags: listOf("string"), url: "string" }));
+  });
+}

@@ -1,0 +1,16 @@
+meta {
+  name: delete_agent
+  type: http
+  seq: 50
+}
+
+delete {
+  url: {{baseUrl}}/capture-admin/agents/{{adminNgEventAgent}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/html
+}

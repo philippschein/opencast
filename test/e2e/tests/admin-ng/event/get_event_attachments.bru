@@ -1,0 +1,28 @@
+meta {
+  name: get_event_attachments
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/asset/attachment/attachments.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{ id: "string", type: "string", mimetype: "string", tags: listOf("string"), url: "string" }]);
+  });
+}
+
+script:post-response {
+  bru.setVar("adminNgAttachmentId", res.getBody()[0].id);
+}

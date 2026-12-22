@@ -15,4 +15,16 @@ async function waitForJob(axios, bru, body) {
   return match[1];
 }
 
-module.exports = { waitForJob };
+// Waits until all workflows of an event have finished, for at most 60 seconds:
+//   await waitForWorkflows(require("axios"), bru, bru.getVar("eventId"));
+async function waitForWorkflows(axios, bru, eventId) {
+  const url = `${bru.getEnvVar("baseUrl")}/workflow/mediaPackage/${eventId}/hasActiveWorkflows`;
+  const auth = { username: bru.getEnvVar("username"), password: bru.getEnvVar("password") };
+  for (let i = 0; i < 120; i++) {
+    const response = await axios.get(url, { auth });
+    if (String(response.data) !== "true") break;
+    await bru.sleep(500);
+  }
+}
+
+module.exports = { waitForJob, waitForWorkflows };

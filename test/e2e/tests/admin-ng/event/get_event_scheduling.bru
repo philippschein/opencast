@@ -1,0 +1,31 @@
+meta {
+  name: get_event_scheduling
+  type: http
+  seq: 41
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgScheduledEventId}}/scheduling.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, listOf, mapOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      agentId: "string",
+      agentConfiguration: mapOf("string"),
+      start: "string",
+      end: "string",
+      eventId: "string",
+      presenters: listOf("string")
+    });
+  });
+}

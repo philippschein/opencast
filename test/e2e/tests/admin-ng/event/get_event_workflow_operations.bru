@@ -1,0 +1,24 @@
+meta {
+  name: get_event_workflow_operations
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/workflows/{{adminNgWorkflowId}}/operations.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{ status: "string", title: "string", description: "string", id: "integer" }]);
+  });
+}

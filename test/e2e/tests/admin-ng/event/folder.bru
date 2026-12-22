@@ -10,5 +10,17 @@ auth {
 docs {
   # /admin-ng/event
   
-  `post_event` creates an event with a unique title (`adminNgEventId`) via `/api/events`, the event requests read it, and `delete_event` deletes it. Requests that need the event go before `delete_event`, requests with invalid input at the end.
+  Three events, each deleted at the end of its requests:
+  
+  - Event: `post_event` creates an event with a unique title (`adminNgEventId`) via `/api/events`. The next requests read it, comment on it and change it. `post_failing_workflow` starts a workflow that fails, so there is an error to read, and `delete_event` deletes the event.
+  - Scheduled event: `post_agent` registers a capture agent (`adminNgEventAgent`), and `post_new_scheduled_event` schedules an event for it (`adminNgScheduledEventId`). `delete_events` and `delete_agent` delete both.
+  - Event with a video: `post_new_event` uploads `test.mp4` (`adminNgUploadEventId`). It comes first, because its workflow takes about 20 seconds; `get_event_media` waits for it, and `delete_new_event` deletes the event.
+  
+  New requests go before the delete request of their event, requests with invalid input at the end.
+  
+  Known bugs:
+  
+  - `put_comment_reply` fails, because Opencast does not save the new text of the reply.
+  - `post_comment_resolved` fails, because Opencast ignores the parameter `resolved` when it creates a comment.
+  - `delete_events` fails, because Opencast looks for the event IDs including their quotation marks and never finds an event. The request deletes the event another way.
 }

@@ -1,0 +1,37 @@
+meta {
+  name: post_new_event
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/event/new
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  metadata: {"metadata":[{"flavor":"dublincore/episode","title":"EVENTS.EVENTS.DETAILS.CATALOG.EPISODE","fields":[{"id":"title","value":"{{adminNgUploadTitle}}"}]}],"processing":{"workflow":"publish-uploaded-assets","configuration":{}},"access":{"acl":{"ace":[{"role":"ROLE_USER","action":"read","allow":true},{"role":"ROLE_USER","action":"write","allow":true}]}},"source":{"type":"UPLOAD"},"assets":{"options":[{"id":"track_presenter","type":"track","flavorType":"presenter","flavorSubType":"source","multiple":false}]}}
+  track_presenter.0: @file(test.mp4)
+}
+
+assert {
+  res.status: eq 201
+  res.headers["content-type"]: contains application/json
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("adminNgUploadTitle", "Bruno Admin Upload " + Math.floor(Math.random() * 10000000));
+}
+
+tests {
+  test("Response should be the ID of the event", function() {
+    expect(res.getBody()).to.match(/^[0-9a-f-]{36}$/);
+  });
+}
+
+script:post-response {
+  // The workflow archives the video. It takes about 20 seconds, get_event_media waits for it.
+  bru.setVar("adminNgUploadEventId", res.getBody());
+}

@@ -1,0 +1,36 @@
+meta {
+  name: get_event_workflow_error_by_id
+  type: http
+  seq: 52
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/workflows/{{adminNgFailedWorkflowId}}/errors/{{adminNgErrorId}}.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, mapOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      id: "integer",
+      job_id: "integer",
+      root_job_id: "string",
+      severity: "string",
+      timestamp: "string",
+      processing_host: "string",
+      service_type: "string",
+      technical_details: mapOf("string"),
+      details: [{ name: "string", value: "string" }],
+      title: "string",
+      description: "string"
+    });
+  });
+}

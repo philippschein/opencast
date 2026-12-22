@@ -1,0 +1,47 @@
+meta {
+  name: put_comment
+  type: http
+  seq: 27
+}
+
+put {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/comment/{{adminNgCommentId}}
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  text: Edited comment
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      id: "integer",
+      text: "string",
+      creationDate: "string",
+      modificationDate: "string",
+      author: { name: "string", username: "string", email: "string|null" },
+      reason: "string|null",
+      resolvedStatus: "boolean",
+      replies: listOf({
+        id: "integer",
+        text: "string",
+        author: { name: "string", username: "string", email: "string|null" },
+        creationDate: "string",
+        modificationDate: "string"
+      })
+    });
+  });
+
+  test("Comment should be edited", function() {
+    expect(res.getBody().text).to.equal("Edited comment");
+  });
+}

@@ -1,7 +1,7 @@
 meta {
   name: get_event_workflows
   type: http
-  seq: 11
+  seq: 12
 }
 
 get {
@@ -36,4 +36,8 @@ tests {
       count: "integer"
     });
   });
+}
+
+script:post-response {
+  bru.setVar("adminNgWorkflowId", res.getBody().results[0].id);
 }

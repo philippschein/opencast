@@ -1,0 +1,33 @@
+meta {
+  name: post_agent
+  type: http
+  seq: 39
+}
+
+post {
+  url: {{baseUrl}}/capture-admin/agents/{{adminNgEventAgent}}
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  state: idle
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/html
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("adminNgEventAgent", "bruno-event-agent-" + Math.floor(Math.random() * 10000000));
+  // Times for the scheduled event, far enough in the future that nothing is recorded.
+  const hour = 60 * 60 * 1000;
+  const start = Date.now() + 400 * 24 * hour;
+  const time = (hours) => new Date(start + hours * hour).toISOString().replace(/\.\d+/, "");
+  bru.setVar("adminNgStart", time(0));
+  bru.setVar("adminNgEnd", time(1));
+  bru.setVar("adminNgLaterStart", time(24));
+  bru.setVar("adminNgLaterEnd", time(25));
+}

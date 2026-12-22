@@ -1,0 +1,34 @@
+meta {
+  name: get_event_workflow_by_id
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/workflows/{{adminNgWorkflowId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, mapOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      status: "string",
+      description: "string",
+      executionTime: "integer",
+      wiid: "integer",
+      title: "string",
+      wdid: "string",
+      configuration: mapOf("string"),
+      submittedAt: "string",
+      creator: "string"
+    });
+  });
+}

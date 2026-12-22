@@ -1,0 +1,42 @@
+meta {
+  name: post_workflow_to_stop
+  type: http
+  seq: 57
+}
+
+post {
+  url: {{baseUrl}}/api/workflows
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  event_identifier: {{adminNgUploadEventId}}
+  workflow_definition_identifier: publish-uploaded-assets
+}
+
+assert {
+  res.status: eq 201
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
+  res.headers.location: contains /api/workflows/
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      identifier: "integer",
+      title: "string",
+      description: "string",
+      workflow_definition_identifier: "string",
+      event_identifier: "string",
+      creator: "string",
+      state: "string"
+    });
+  });
+}
+
+script:post-response {
+  bru.setVar("adminNgStopWorkflowId", res.getBody().identifier);
+}

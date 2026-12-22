@@ -1,0 +1,20 @@
+meta {
+  name: put_event_workflow_action
+  type: http
+  seq: 58
+}
+
+put {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgUploadEventId}}/workflows/{{adminNgStopWorkflowId}}/action/STOP
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const { waitForWorkflows } = require("./lib/jobs.js");
+  await waitForWorkflows(require("axios"), bru, bru.getVar("adminNgUploadEventId"));
+}

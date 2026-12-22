@@ -1,0 +1,42 @@
+meta {
+  name: post_new_scheduled_event
+  type: http
+  seq: 40
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/event/new
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  metadata: {"metadata":[{"flavor":"dublincore/episode","title":"EVENTS.EVENTS.DETAILS.CATALOG.EPISODE","fields":[{"id":"title","value":"{{adminNgEventTitle}} scheduled"}]}],"processing":{"workflow":"noop","configuration":{}},"access":{"acl":{"ace":[{"role":"ROLE_USER","action":"read","allow":true},{"role":"ROLE_USER","action":"write","allow":true}]}},"source":{"type":"SCHEDULE_SINGLE","metadata":{"start":"{{adminNgStart}}","end":"{{adminNgEnd}}","duration":"3600000","device":"{{adminNgEventAgent}}","inputs":""}},"assets":{"options":[]}}
+}
+
+assert {
+  res.status: eq 201
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  test("Response should be the ID of the event", function() {
+    expect(res.getBody()).to.match(/^[0-9a-f-]{36}$/);
+  });
+}
+
+script:post-response {
+  bru.setVar("adminNgScheduledEventId", res.getBody());
+  const axios = require("axios");
+  const url = bru.getEnvVar("baseUrl") + "/admin-ng/event/" + res.getBody();
+  const auth = { username: bru.getEnvVar("username"), password: bru.getEnvVar("password") };
+  for (let i = 0; i < 30; i++) {
+    try {
+      await axios.get(url, { auth });
+      break;
+    } catch (e) {
+      // event not indexed yet, keep polling
+    }
+    await bru.sleep(500);
+  }
+}

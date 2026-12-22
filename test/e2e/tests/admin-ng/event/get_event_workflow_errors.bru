@@ -1,0 +1,33 @@
+meta {
+  name: get_event_workflow_errors
+  type: http
+  seq: 51
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/workflows/{{adminNgFailedWorkflowId}}/errors.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+script:pre-request {
+  const { waitForWorkflows } = require("./lib/jobs.js");
+  await waitForWorkflows(require("axios"), bru, bru.getVar("adminNgEventId"));
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{ id: "integer", severity: "string", timestamp: "string", title: "string", description: "string" }]);
+  });
+}
+
+script:post-response {
+  bru.setVar("adminNgErrorId", res.getBody()[0].id);
+}

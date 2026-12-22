@@ -1,0 +1,28 @@
+meta {
+  name: post_new_conflicts_existing
+  type: http
+  seq: 44
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/event/new/conflicts
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  metadata: {"device":"{{adminNgEventAgent}}","start":"{{adminNgStart}}","end":"{{adminNgEnd}}","duration":"3600000"}
+}
+
+assert {
+  res.status: eq 409
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{ start: "string", end: "string", title: "string" }]);
+  });
+}

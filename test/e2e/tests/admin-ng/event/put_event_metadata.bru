@@ -1,0 +1,41 @@
+meta {
+  name: put_event_metadata
+  type: http
+  seq: 34
+}
+
+put {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/metadata
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  metadata: [{"flavor":"dublincore/episode","title":"EVENTS.EVENTS.DETAILS.CATALOG.EPISODE","fields":[{"id":"title","value":"{{adminNgEventTitle}} edited"}]}]
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, listOf, mapOf, oneOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{
+      flavor: "string",
+      title: "string",
+      fields: [{
+        id: "string",
+        label: "string",
+        value: oneOf(listOf("string"), "string"),
+        type: "string",
+        readOnly: "boolean",
+        required: "boolean",
+        "collection?": mapOf("string"),
+        "translatable?": "boolean"
+      }]
+    }]);
+  });
+}

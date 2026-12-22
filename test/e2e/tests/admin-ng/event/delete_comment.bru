@@ -1,0 +1,15 @@
+meta {
+  name: delete_comment
+  type: http
+  seq: 32
+}
+
+delete {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/comment/{{adminNgCommentId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}

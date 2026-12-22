@@ -1,0 +1,43 @@
+meta {
+  name: post_failing_workflow
+  type: http
+  seq: 38
+}
+
+post {
+  url: {{baseUrl}}/api/workflows
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  event_identifier: {{adminNgEventId}}
+  workflow_definition_identifier: duplicate-event
+}
+
+assert {
+  res.status: eq 201
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
+  res.headers.location: contains /api/workflows/
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      identifier: "integer",
+      title: "string",
+      description: "string",
+      workflow_definition_identifier: "string",
+      event_identifier: "string",
+      creator: "string",
+      state: "string"
+    });
+  });
+}
+
+script:post-response {
+  bru.setVar("adminNgFailedWorkflowId", res.getBody().identifier);
+  // Without its configuration this workflow fails, which creates an error for get_event_workflow_errors.
+}

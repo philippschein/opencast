@@ -1,0 +1,32 @@
+meta {
+  name: post_workflow_properties
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/event/workflowProperties
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  eventIds: ["{{adminNgEventId}}"]
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, mapOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), mapOf(mapOf("string")));
+  });
+
+  test("Response should contain the event of this folder", function() {
+    expect(res.getBody()[bru.getVar("adminNgEventId")].workflowDefinitionId).to.equal("noop");
+  });
+}

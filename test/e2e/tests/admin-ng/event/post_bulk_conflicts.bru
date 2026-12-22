@@ -1,0 +1,19 @@
+meta {
+  name: post_bulk_conflicts
+  type: http
+  seq: 47
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/event/bulk/conflicts
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  update: [{"events":["{{adminNgScheduledEventId}}"],"metadata":{"flavor":"dublincore/episode","title":"EVENTS.EVENTS.DETAILS.CATALOG.EPISODE","fields":[{"id":"title","value":"{{adminNgEventTitle}} bulk"}]},"scheduling":{"timezone":"UTC","duration":{"hour":2},"agentId":"{{adminNgEventAgent}}"}}]
+}
+
+assert {
+  res.status: eq 204
+}

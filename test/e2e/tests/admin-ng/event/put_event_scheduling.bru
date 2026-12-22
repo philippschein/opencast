@@ -1,0 +1,19 @@
+meta {
+  name: put_event_scheduling
+  type: http
+  seq: 45
+}
+
+put {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgScheduledEventId}}/scheduling
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  scheduling: {"start":"{{adminNgLaterStart}}","end":"{{adminNgLaterEnd}}"}
+}
+
+assert {
+  res.status: eq 204
+}

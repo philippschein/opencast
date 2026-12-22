@@ -1,0 +1,15 @@
+meta {
+  name: delete_new_event
+  type: http
+  seq: 59
+}
+
+delete {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgUploadEventId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

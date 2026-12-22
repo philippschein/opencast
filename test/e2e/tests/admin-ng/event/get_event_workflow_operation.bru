@@ -1,0 +1,38 @@
+meta {
+  name: get_event_workflow_operation
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/workflows/{{adminNgWorkflowId}}/operations/0
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      retry_strategy: "string",
+      execution_host: "string",
+      failed_attempts: "integer",
+      max_attempts: "integer",
+      exception_handler_workflow: "string",
+      fail_on_error: "boolean",
+      description: "string",
+      state: "string",
+      job: "integer",
+      name: "string",
+      time_in_queue: "integer",
+      started: "string",
+      completed: "string"
+    });
+  });
+}

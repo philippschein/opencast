@@ -1,0 +1,42 @@
+meta {
+  name: post_events_metadata_list
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/event/events/metadata.json
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  eventIds: ["{{adminNgEventId}}"]
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, listOf, mapOf, oneOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      metadata: [{
+        id: "string",
+        label: "string",
+        value: oneOf(listOf("string"), "string"),
+        type: "string",
+        readOnly: "boolean",
+        required: "boolean",
+        "collection?": mapOf("string"),
+        "translatable?": "boolean"
+      }],
+      notFound: listOf("string"),
+      runningWorkflow: listOf("string"),
+      merged: listOf("string")
+    });
+  });
+}

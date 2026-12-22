@@ -1,0 +1,19 @@
+meta {
+  name: post_event_access
+  type: http
+  seq: 36
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/access
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  acl: {"acl":{"ace":[{"role":"ROLE_USER","action":"read","allow":true},{"role":"ROLE_USER","action":"write","allow":true}]}}
+}
+
+assert {
+  res.status: eq 200
+}

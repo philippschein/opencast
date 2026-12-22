@@ -1,0 +1,36 @@
+meta {
+  name: post_events_scheduling
+  type: http
+  seq: 42
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/event/scheduling.json
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  eventIds: {{adminNgScheduledEventId}}
+  ignoreNonScheduled: false
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, listOf, mapOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{
+      agentId: "string",
+      agentConfiguration: mapOf("string"),
+      start: "string",
+      end: "string",
+      eventId: "string",
+      presenters: listOf("string")
+    }]);
+  });
+}
