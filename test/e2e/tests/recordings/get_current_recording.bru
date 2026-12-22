@@ -1,0 +1,35 @@
+meta {
+  name: get_current_recording
+  type: http
+  seq: 33
+}
+
+get {
+  url: {{baseUrl}}/recordings/currentRecording/{{recordingsAgent}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id
+        media
+        metadata
+          catalog id type
+            mimetype
+            tags
+              tag
+            url
+            checksum type
+        attachments
+        publications`);
+  });
+}

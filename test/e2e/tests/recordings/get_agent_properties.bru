@@ -1,0 +1,28 @@
+meta {
+  name: get_agent_properties
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/recordings/{{recordingsEventId}}/agent.properties
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/plain
+}
+
+tests {
+  test("Agent properties should be complete", function() {
+    const names = res.getBody().trim().split(/\r?\n/).map(line => line.split("=")[0]);
+    expect(names).to.have.members([
+      "org.opencastproject.workflow.config.bruno",
+      "org.opencastproject.workflow.definition",
+      "event.location",
+      "event.title"
+    ]);
+  });
+}

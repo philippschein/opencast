@@ -1,0 +1,24 @@
+meta {
+  name: post_capture_now
+  type: http
+  seq: 31
+}
+
+post {
+  url: {{baseUrl}}/recordings/capture/{{recordingsAgent}}
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  workflowDefinitionId: noop
+}
+
+assert {
+  res.status: eq 201
+  res.headers.location: contains /recordings/
+}
+
+script:post-response {
+  bru.setVar("recordingsNowId", res.getHeader("location").match(/recordings\/([0-9a-f-]+)/)[1]);
+}

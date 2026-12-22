@@ -1,0 +1,28 @@
+meta {
+  name: get_recording_status_by_id
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{baseUrl}}/recordings/{{recordingsEventId}}/recordingStatus
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { id: "string", state: "string", lastHeardFrom: "integer" });
+  });
+
+  test("Recording should be capturing", function() {
+    expect(res.getBody().state).to.equal("capturing");
+  });
+}

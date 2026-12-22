@@ -1,0 +1,31 @@
+meta {
+  name: get_capture_now
+  type: http
+  seq: 32
+}
+
+get {
+  url: {{baseUrl}}/recordings/capture/{{recordingsAgent}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      "http://purl.org/dc/terms/": {
+        spatial: [{ value: "string" }],
+        created: [{ value: "string", type: "string" }],
+        title: [{ value: "string" }],
+        temporal: [{ value: "string", type: "string" }]
+      }
+    });
+  });
+}

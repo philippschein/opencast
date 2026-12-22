@@ -1,0 +1,22 @@
+meta {
+  name: get_workflow_properties
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/recordings/{{recordingsEventId}}/workflow.properties
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/plain
+}
+
+tests {
+  test("Workflow properties should be complete", function() {
+    expect(res.getBody().trim()).to.equal("bruno=true");
+  });
+}

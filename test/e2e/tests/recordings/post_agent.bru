@@ -1,0 +1,34 @@
+meta {
+  name: post_agent
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/capture-admin/agents/{{recordingsAgent}}
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  state: idle
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/html
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("recordingsAgent", "bruno-recordings-agent-" + Math.floor(Math.random() * 10000000));
+  // Times in milliseconds, far enough in the future that nothing is recorded.
+  const hour = 60 * 60 * 1000;
+  const day = new Date(Date.now() + 400 * 24 * hour);
+  const start = Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 10);
+  bru.setVar("recordingsStart", start);
+  bru.setVar("recordingsEnd", start + hour);
+  bru.setVar("recordingsLaterStart", start + 2 * hour);
+  bru.setVar("recordingsLaterEnd", start + 3 * hour);
+  bru.setVar("recordingsSeriesEnd", start + 25 * hour);
+}

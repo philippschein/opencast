@@ -1,0 +1,15 @@
+meta {
+  name: put_capture_prolong
+  type: http
+  seq: 34
+}
+
+put {
+  url: {{baseUrl}}/recordings/capture/{{recordingsAgent}}/prolong
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

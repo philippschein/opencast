@@ -1,0 +1,26 @@
+meta {
+  name: post_recording
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/recordings/
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  start: {{recordingsStart}}
+  end: {{recordingsEnd}}
+  agent: {{recordingsAgent}}
+  users: admin
+  mediaPackage: {{recordingsMediaPackage}}
+  wfproperties: bruno=true
+  agentparameters: org.opencastproject.workflow.definition=noop
+}
+
+assert {
+  res.status: eq 201
+  res.headers.location: contains /recordings/
+}

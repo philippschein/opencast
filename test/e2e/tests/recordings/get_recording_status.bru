@@ -1,7 +1,7 @@
 meta {
   name: get_recording_status
   type: http
-  seq: 2
+  seq: 24
 }
 
 get {
@@ -16,13 +16,13 @@ assert {
 }
 
 tests {
-  const { checkJson, listOf } = require("./lib/structure.js");
+  const { checkJson } = require("./lib/structure.js");
 
   test("Recording status should be an array", function() {
     expect(res.getBody()).to.be.an('array');
   });
 
   test("Response should have the complete structure", function() {
-    checkJson(res.getBody(), listOf("any"));
+    checkJson(res.getBody(), [{ id: "string", state: "string", lastHeardFrom: "integer" }]);
   });
 }

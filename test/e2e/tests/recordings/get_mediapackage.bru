@@ -1,0 +1,35 @@
+meta {
+  name: get_mediapackage
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/recordings/{{recordingsEventId}}/mediapackage.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+        metadata
+          catalog id type
+            mimetype
+            tags
+              tag
+            url
+            checksum type
+        attachments
+        publications`);
+  });
+}

@@ -10,5 +10,11 @@ auth {
 docs {
   # /recordings
   
-  Only reads. New read requests go before `get_mediapackage_invalid`.
+  `post_agent` registers a capture agent with a unique name (`recordingsAgent`) for all recordings of this folder, and `delete_agent` deletes it. In between there are three parts, each deleting what it creates:
+  
+  - Scheduled recording: `create_media_package` and `add_dc_catalog` create the media package (`recordingsMediaPackage`), and `post_recording` schedules it (`recordingsEventId`). The next requests read it, change it and set its recording status, and `delete_recording` deletes it.
+  - Several recordings: `post_multiple` schedules two recordings, and the two delete requests delete them.
+  - Immediate recording: `post_capture_now` starts a recording (`recordingsNowId`), `delete_capture_now` stops it, and `delete_capture_event` deletes its event.
+  
+  New requests go before the delete requests of their part, requests with invalid input at the end. `POST /recordings/removeOldScheduledRecordings` changes the whole instance and doesn't belong here.
 }

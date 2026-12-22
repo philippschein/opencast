@@ -1,0 +1,26 @@
+meta {
+  name: put_recording_status
+  type: http
+  seq: 23
+}
+
+put {
+  url: {{baseUrl}}/recordings/{{recordingsEventId}}/recordingStatus
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  state: capturing
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  test("Response should name the event and its state", function() {
+    expect(res.getBody()).to.equal(bru.getVar("recordingsEventId") + " set to capturing");
+  });
+}

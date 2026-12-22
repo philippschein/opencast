@@ -12,7 +12,7 @@ docs {
   
   `post_series` creates a series with a unique title (`adminNgSeriesId`) via `/api/series`, and `post_series_no_acl` one without an ACL (`adminNgSeriesNoAclId`) via `/series`. The series requests read them, and the two delete requests delete them. Requests that need a series go before `delete_series`, requests with invalid input at the end.
   
-  `post_series_no_acl` does not check the content type, because Opencast labels the XML response with whatever type the client accepts.
+  `post_series_no_acl` asks for XML in the `Accept` header, because Opencast labels its XML response with whatever type the client accepts.
   
   Known bug: `get_series_access_no_acl` fails, because Opencast returns 500 for a series without an ACL.
 }

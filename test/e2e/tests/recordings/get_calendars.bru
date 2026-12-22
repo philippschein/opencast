@@ -1,0 +1,31 @@
+meta {
+  name: get_calendars
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/recordings/calendars?agentid={{recordingsAgent}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  agentid: {{recordingsAgent}}
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/calendar
+}
+
+tests {
+  test("Response should be a calendar with the event of this folder", function() {
+    const lines = res.getBody().split(/\r?\n/);
+    expect(lines[0]).to.equal("BEGIN:VCALENDAR");
+    expect(lines).to.include("UID:" + bru.getVar("recordingsEventId"));
+    for (const name of ["DTSTART", "DTEND", "SUMMARY", "LAST-MODIFIED", "LOCATION", "ATTACH"]) {
+      expect(lines.some(line => line.startsWith(name))).to.equal(true, name);
+    }
+  });
+}

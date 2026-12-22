@@ -1,0 +1,47 @@
+meta {
+  name: get_recordings_xml
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/recordings/recordings.xml?agent={{recordingsAgent}}
+  body: none
+  auth: inherit
+}
+
+headers {
+  Accept: application/xml
+}
+
+params:query {
+  agent: {{recordingsAgent}}
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+        metadata
+          catalog id type
+            mimetype
+            tags
+              tag
+            url
+            checksum type
+        attachments
+        publications`);
+  });
+
+  test("Response should contain the event of this folder", function() {
+    expect(res.getBody()).to.include(bru.getVar("recordingsEventId"));
+  });
+}

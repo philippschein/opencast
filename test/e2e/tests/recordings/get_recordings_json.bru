@@ -1,0 +1,51 @@
+meta {
+  name: get_recordings_json
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/recordings/recordings.json?agent={{recordingsAgent}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  agent: {{recordingsAgent}}
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      totalCount: "string",
+      events: [{
+        id: "string",
+        start: "string",
+        media: "empty",
+        metadata: {
+          catalog: {
+            id: "string",
+            type: "string",
+            mimetype: "string",
+            tags: { tag: "string" },
+            url: "string",
+            checksum: { type: "string", $: "string" }
+          }
+        },
+        attachments: "empty",
+        publications: "empty"
+      }]
+    });
+  });
+
+  test("Response should contain the event of this folder", function() {
+    expect(res.getBody().events[0].id).to.equal(bru.getVar("recordingsEventId"));
+  });
+}

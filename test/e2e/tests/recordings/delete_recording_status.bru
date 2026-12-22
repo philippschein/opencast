@@ -1,0 +1,22 @@
+meta {
+  name: delete_recording_status
+  type: http
+  seq: 26
+}
+
+delete {
+  url: {{baseUrl}}/recordings/{{recordingsEventId}}/recordingStatus
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  test("Response should name the event", function() {
+    expect(res.getBody()).to.equal(bru.getVar("recordingsEventId") + " removed");
+  });
+}

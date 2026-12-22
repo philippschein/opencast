@@ -10,6 +10,10 @@ post {
   auth: inherit
 }
 
+headers {
+  Accept: application/xml
+}
+
 body:form-urlencoded {
   series: <?xml version="1.0" encoding="UTF-8"?><dublincore xmlns="http://www.opencastproject.org/xsd/1.0/dublincore/" xmlns:dcterms="http://purl.org/dc/terms/"><dcterms:title>{{internalSeriesTitle}}</dcterms:title></dublincore>
   acl: <?xml version="1.0" encoding="UTF-8"?><acl xmlns="http://org.opencastproject.security"><ace><role>ROLE_USER</role><action>read</action><allow>true</allow></ace></acl>
@@ -17,6 +21,7 @@ body:form-urlencoded {
 
 assert {
   res.status: eq 201
+  res.headers["content-type"]: contains application/xml
   res.headers.location: contains /series/
 }
 

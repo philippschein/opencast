@@ -1,0 +1,43 @@
+meta {
+  name: post_multiple
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{baseUrl}}/recordings/multiple
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  rrule: FREQ=DAILY;BYHOUR=10;BYMINUTE=0
+  start: {{recordingsStart}}
+  end: {{recordingsSeriesEnd}}
+  duration: 3600000
+  tz: UTC
+  agent: {{recordingsAgent}}
+  templateMp: {{recordingsMediaPackage}}
+}
+
+assert {
+  res.status: eq 201
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{ id: "string", start: "string", end: "string" }]);
+  });
+
+  test("Two events should be scheduled", function() {
+    expect(res.getBody()).to.have.lengthOf(2);
+  });
+}
+
+script:post-response {
+  bru.setVar("recordingsFirstId", res.getBody()[0].id);
+  bru.setVar("recordingsSecondId", res.getBody()[1].id);
+}

@@ -1,0 +1,44 @@
+meta {
+  name: add_dc_catalog
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/ingest/addDCCatalog
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  flavor: dublincore/episode
+  mediaPackage: {{recordingsMediaPackage}}
+  dublinCore: <?xml version="1.0" encoding="UTF-8"?><dublincore xmlns="http://www.opencastproject.org/xsd/1.0/dublincore/" xmlns:dcterms="http://purl.org/dc/terms/"><dcterms:title>Bruno recording</dcterms:title></dublincore>
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+        metadata
+          catalog id type
+            mimetype
+            tags
+            url
+        attachments
+        publications`);
+  });
+}
+
+script:post-response {
+  bru.setVar("recordingsMediaPackage", res.getBody());
+  bru.setVar("recordingsEventId", res.getBody().match(/<mediapackage[^>]* id="([^"]+)"/)[1]);
+}

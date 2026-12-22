@@ -1,0 +1,22 @@
+meta {
+  name: get_last_modified
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/recordings/{{recordingsAgent}}/lastmodified
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/plain
+}
+
+tests {
+  test("Response should be a hash", function() {
+    expect(res.getBody()).to.match(/^mod\d+$/);
+  });
+}

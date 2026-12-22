@@ -1,0 +1,34 @@
+meta {
+  name: get_technical_metadata
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/recordings/{{recordingsEventId}}/technical.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, mapOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      id: "string",
+      location: "string",
+      start: "string",
+      end: "string",
+      presenters: ["string"],
+      wfProperties: mapOf("string"),
+      agentConfig: mapOf("string"),
+      state: "string",
+      lastHeardFrom: "string"
+    });
+  });
+}

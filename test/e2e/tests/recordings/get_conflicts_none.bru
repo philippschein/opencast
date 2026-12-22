@@ -1,0 +1,21 @@
+meta {
+  name: get_conflicts_none
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/recordings/conflicts.json?agent={{recordingsAgent}}&start={{recordingsLaterStart}}&end={{recordingsLaterEnd}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  agent: {{recordingsAgent}}
+  start: {{recordingsLaterStart}}
+  end: {{recordingsLaterEnd}}
+}
+
+assert {
+  res.status: eq 204
+}

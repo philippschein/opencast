@@ -10,12 +10,17 @@ post {
   auth: inherit
 }
 
+headers {
+  Accept: application/xml
+}
+
 body:form-urlencoded {
   series: <?xml version="1.0" encoding="UTF-8"?><dublincore xmlns="http://www.opencastproject.org/xsd/1.0/dublincore/" xmlns:dcterms="http://purl.org/dc/terms/"><dcterms:title>{{adminNgSeriesTitle}} without ACL</dcterms:title></dublincore>
 }
 
 assert {
   res.status: eq 201
+  res.headers["content-type"]: contains application/xml
   res.headers.location: contains /series/
 }
 
