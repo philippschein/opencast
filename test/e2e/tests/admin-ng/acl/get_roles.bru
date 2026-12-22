@@ -16,7 +16,7 @@ assert {
 }
 
 tests {
-  const { checkJson } = require("./lib/structure.js");
+  const { checkJson, oneOf } = require("./lib/structure.js");
 
   test("Roles list should be an array of role objects", function() {
     const body = res.getBody();
@@ -31,7 +31,9 @@ tests {
       type: "string",
       description: "null|string",
       organization: "string",
-      isSanitize: "boolean"
+      isSanitize: "boolean",
+      // Only for the roles of users, if Opencast doesn't sanitize user names. Empty if the user doesn't exist.
+      "user?": oneOf({ username: "string", name: "null|string", email: "null|string" }, {})
     }]);
   });
 }

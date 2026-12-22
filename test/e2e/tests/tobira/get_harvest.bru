@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/tobira/harvest?since=0&preferredAmount=2
+  url: {{presentationBaseUrl}}/tobira/harvest?since=0&preferredAmount=2
   body: none
   auth: inherit
 }
@@ -16,7 +16,76 @@ assert {
 }
 
 tests {
-  const { checkJson, listOf } = require("./lib/structure.js");
+  const { checkJson, listOf, mapOf, oneOf } = require("./lib/structure.js");
+
+  const acl = mapOf(listOf("string"));
+  const metadata = mapOf(mapOf(listOf("string")));
+  const deleted = { kind: "string", id: "string", updated: "integer" };
+  const structures = {
+    "event": {
+      kind: "string",
+      id: "string",
+      title: "string",
+      partOf: "null|string",
+      description: "null|string",
+      created: "integer",
+      startTime: "null|integer",
+      endTime: "null|integer",
+      creators: listOf("string"),
+      duration: "integer",
+      thumbnail: "null|string",
+      timelinePreview: oneOf("null", {
+        url: "string",
+        imageCountX: "string",
+        imageCountY: "string",
+        resolutionX: "string",
+        resolutionY: "string"
+      }),
+      tracks: listOf({
+        uri: "string",
+        mimetype: "string",
+        flavor: "string",
+        resolution: oneOf("null", ["null|integer"]),
+        isMaster: "boolean"
+      }),
+      acl,
+      isLive: "boolean",
+      metadata,
+      captions: listOf({
+        uri: "string",
+        lang: "null|string",
+        generatorType: "null|string",
+        generator: "null|string",
+        type: "null|string"
+      }),
+      slideText: "null|string",
+      segments: listOf({ uri: "string", startTime: "integer" }),
+      updated: "integer"
+    },
+    "series": {
+      kind: "string",
+      id: "string",
+      title: "string",
+      description: "null|string",
+      acl,
+      metadata,
+      created: "null|integer",
+      updated: "integer"
+    },
+    "playlist": {
+      kind: "string",
+      id: "string",
+      title: "null|string",
+      description: "null|string",
+      creator: "null|string",
+      entries: listOf({ id: "integer", contentId: "null|string", type: "string" }),
+      acl,
+      updated: "integer"
+    },
+    "event-deleted": deleted,
+    "series-deleted": deleted,
+    "playlist-deleted": deleted
+  };
 
   test("Tobira harvest should return items and pagination info", function() {
     const body = res.getBody();
@@ -26,10 +95,13 @@ tests {
   });
 
   test("Response should have the complete structure", function() {
-    checkJson(res.getBody(), {
-      includesItemsUntil: "integer",
-      hasMore: "boolean",
-      items: listOf({ kind: "string", id: "string", updated: "integer" })
-    });
+    checkJson(res.getBody(), { includesItemsUntil: "integer", hasMore: "boolean", items: listOf("any") });
+  });
+
+  test("Items should have the complete structure of their kind", function() {
+    for (const item of res.getBody().items) {
+      expect(structures).to.have.property(item.kind);
+      checkJson(item, structures[item.kind]);
+    }
   });
 }

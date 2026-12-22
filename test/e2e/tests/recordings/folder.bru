@@ -17,4 +17,6 @@ docs {
   - Immediate recording: `post_capture_now` starts a recording (`recordingsNowId`), `delete_capture_now` stops it, and `delete_capture_event` deletes its event.
   
   New requests go before the delete requests of their part, requests with invalid input at the end. `POST /recordings/removeOldScheduledRecordings` changes the whole instance and doesn't belong here.
+  
+  Known bug: with PostgreSQL, `delete_recording` fails, because Opencast only removes the event from the schedule and keeps the event itself. The test deletes it another way.
 }

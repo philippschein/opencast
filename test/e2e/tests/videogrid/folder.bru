@@ -10,7 +10,7 @@ auth {
 docs {
   # /videogrid
   
-  `create_media_package` and `add_track_upload` create a media package with a track (`vgMediaPackage`, `vgTrackXml`), and `inspect_track` adds the duration and streams of the video to the track. `create_videogrid` starts a job, waits for it, and `get_videogrid_job` checks that it is finished. Requests with invalid input follow. `delete_videogrid` and `discard_media_package` delete the result and the media package. Requests that need the track go before `delete_videogrid`.
+  `create_media_package` and `add_track_upload` create a media package with a track (`vgMediaPackage`, `vgTrackXml`), and `inspect_track` adds the duration and streams of the video to the track. `create_videogrid` starts a job, waits for it, and `get_videogrid_job` checks that it is finished. Requests with invalid input follow. `delete_videogrid` and `discard_media_package` delete the result and the media package. Requests that need the track go before `delete_videogrid`. Send requests to `/inspection` and `/videogrid` to `{{workerBaseUrl}}`, the node running these services, and all others to `{{baseUrl}}`.
   
   Known bug: `videogrid_invalid_tracks` fails, because Opencast returns 500 instead of 400 for tracks it cannot parse.
 }

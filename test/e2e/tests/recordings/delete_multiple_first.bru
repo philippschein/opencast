@@ -5,11 +5,11 @@ meta {
 }
 
 delete {
-  url: {{baseUrl}}/recordings/{{recordingsFirstId}}
+  url: {{baseUrl}}/api/events/{{recordingsFirstId}}
   body: none
   auth: inherit
 }
 
 assert {
-  res.status: eq 200
+  res.status: eq 204
 }

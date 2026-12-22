@@ -10,5 +10,5 @@ auth {
 docs {
   # /waveform
   
-  `create_media_package` and `add_track_upload` create a media package with a track (`mediaPackage_A`, `trackXml_A`), and `inspect_track` adds the duration and streams of the video to the track. `create_waveform` starts a job, waits for it, and `get_waveform_job` checks that it is finished. `delete_waveform` and `discard_media_package` delete the result and the media package. Requests that need the track go before `delete_waveform`.
+  `create_media_package` and `add_track_upload` create a media package with a track (`mediaPackage_A`, `trackXml_A`), and `inspect_track` adds the duration and streams of the video to the track. `create_waveform` starts a job, waits for it, and `get_waveform_job` checks that it is finished. `delete_waveform` and `discard_media_package` delete the result and the media package. Requests that need the track go before `delete_waveform`. Send requests to `/inspection` and `/waveform` to `{{workerBaseUrl}}`, the node running these services, and all others to `{{baseUrl}}`.
 }

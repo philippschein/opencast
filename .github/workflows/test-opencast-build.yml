@@ -195,6 +195,8 @@ jobs:
           npx bru run tests -r \
             --env local \
             --env-var searchBaseUrl=http://localhost:8081 \
+            --env-var presentationBaseUrl=http://localhost:8081 \
+            --env-var workerBaseUrl=http://localhost:8082 \
             --env-var password=opencast \
             --format html --output results.html \
             --reporter-junit results.xml \

@@ -10,7 +10,7 @@ They run in CI against a freshly built Opencast (see the step "run bruno tests" 
 | ----------------------------------- | -------------------------------------------------------------------------- |
 | `bruno.json`                        | Collection name and the folders Bruno ignores (`node_modules`, `.git`)     |
 | `collection.bru`                    | Basic auth for all requests with `{{username}}` and `{{password}}`         |
-| `environments/local.bru`            | `baseUrl` and `searchBaseUrl` set to `http://localhost:8080`, user `admin` |
+| `environments/local.bru`            | All addresses set to `http://localhost:8080`, user `admin`                 |
 | `environments/develop.bru`          | Same as `local.bru` for `https://develop.opencast.org`                     |
 | `tests/**/*.bru`                    | One file per request                                                       |
 | `tests/**/folder.bru`               | Folder name and its position in the run (`seq`)                            |
@@ -25,12 +25,15 @@ They run in CI against a freshly built Opencast (see the step "run bruno tests" 
 
 Environment variables:
 
-| Variable        | Meaning                                                                                 |
-| --------------- | --------------------------------------------------------------------------------------- |
-| `baseUrl`       | Admin node, used by all folders except `search`                                         |
-| `searchBaseUrl` | Node running the search service, used by `search` (presentation node in a cluster)      |
-| `username`      | User for basic auth, `admin` in both environments                                       |
-| `password`      | Secret, never stored in the repository. Pass it with `--env-var` or enter it in the app |
+| Variable              | Meaning                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| `baseUrl`             | Admin node, used by all requests that don't need another node                           |
+| `searchBaseUrl`       | Node running the search service, used by `search` (presentation node in a cluster)      |
+| `presentationBaseUrl` | Presentation node, used by `distribution`, `oaipmhinfo`, `play` and `tobira`            |
+| `workerBaseUrl`       | Worker node, used by `composer`, `youtube` and to start the jobs in `timelinepreviews`, |
+|                       | `videogrid` and `waveform`                                                              |
+| `username`            | User for basic auth, `admin` in both environments                                       |
+| `password`            | Secret, never stored in the repository. Pass it with `--env-var` or enter it in the app |
 
 ## Running the Tests
 
@@ -49,8 +52,16 @@ npx bru run tests/ingest -r --env local --env-var password=opencast
 npx bru run tests/api/api_base/get_api.bru --env local --env-var password=opencast
 ```
 
-Any environment variable can be overridden with `--env-var`, for example
-`--env-var searchBaseUrl=http://localhost:8081` for a distributed setup.
+Any environment variable can be overridden with `--env-var`, for example the addresses of the other nodes for a
+distributed setup:
+
+```sh
+npx bru run tests -r --env local --env-var password=opencast \
+  --env-var searchBaseUrl=http://localhost:8081 \
+  --env-var presentationBaseUrl=http://localhost:8081 \
+  --env-var workerBaseUrl=http://localhost:8082
+```
+
 Add `--reporter-html results.html` or `--reporter-junit results.xml` for a report.
 
 The `develop` environment works the same way, but the tests create and delete data on develop.opencast.org.
@@ -130,5 +141,9 @@ A request that starts or resumes a workflow with a pause waits with `waitForPaus
 - Every folder deletes what it creates, so repeated runs do not leave data behind.
 - Names of created resources must not collide with leftovers from earlier runs, for example by adding a
   random suffix in a pre-request script (see `api_groups/post_group.bru`).
+- In a cluster, a request must go to a node that runs its service (see the environment variables). The other nodes
+  answer 404 or 405, so a test that expects 404 would pass there by accident. The features `opencast-admin`,
+  `opencast-presentation` and `opencast-worker` in `assemblies/karaf-features/src/main/feature/feature.xml` list the
+  modules of each node.
 - An invalid test is named after its valid counterpart with the suffix `_invalid`
   (`post_series.bru` and `post_series_invalid.bru`). When the valid request changes, update the invalid one too.

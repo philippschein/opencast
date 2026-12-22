@@ -10,5 +10,5 @@ auth {
 docs {
   # /youtube
   
-  `create_media_package_with_id` creates the media package `test-ingest-custom-id`, and `post_youtube_invalid` sends an invalid publication request. Successful publications need YouTube credentials. New requests with invalid input go at the end.
+  `create_media_package_with_id` creates the media package `test-ingest-custom-id`, and `post_youtube_invalid` sends an invalid publication request. Successful publications need YouTube credentials. New requests with invalid input go at the end. Send them to `{{workerBaseUrl}}`, the node running the YouTube service.
 }

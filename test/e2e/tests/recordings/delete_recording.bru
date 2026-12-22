@@ -13,3 +13,21 @@ delete {
 assert {
   res.status: eq 200
 }
+
+tests {
+  test("The event should be deleted", function() {
+    expect(bru.getVar("recordingsSecondDelete")).to.equal(404);
+  });
+}
+
+script:post-response {
+  // Deleting the event again another way gives a 404. If Opencast has kept the event, this deletes it.
+  const url = bru.getEnvVar("baseUrl") + "/api/events/" + bru.getVar("recordingsEventId");
+  const auth = { username: bru.getEnvVar("username"), password: bru.getEnvVar("password") };
+  try {
+    const response = await require("axios").delete(url, { auth });
+    bru.setVar("recordingsSecondDelete", response.status);
+  } catch (error) {
+    bru.setVar("recordingsSecondDelete", error.response.status);
+  }
+}

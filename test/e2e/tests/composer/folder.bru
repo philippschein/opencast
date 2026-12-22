@@ -10,5 +10,5 @@ auth {
 docs {
   # /composer/ffmpeg
   
-  Only reads: `get_profiles` stores the ID of the first encoding profile (`composerProfileId`) and `get_profile_by_id` reads it. New read requests go before `get_profile_invalid`.
+  Only reads: `get_profiles` stores the ID of the first encoding profile (`composerProfileId`) and `get_profile_by_id` reads it. New read requests go before `get_profile_invalid`. Send them to `{{workerBaseUrl}}`, the node running the composer service.
 }
