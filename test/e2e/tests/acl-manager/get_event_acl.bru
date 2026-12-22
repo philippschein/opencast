@@ -1,0 +1,29 @@
+meta {
+  name: get_event_acl
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/events/{{aclManagerEventId}}/acl
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{ allow: "boolean", action: "string", role: "string" }]);
+  });
+
+  test("Event should have the ACL of this folder", function() {
+    const entries = res.getBody().map(entry => entry.role + " " + entry.action);
+    expect(entries).to.have.members(["ROLE_USER read", "ROLE_ADMIN write"]);
+  });
+}

@@ -1,0 +1,15 @@
+meta {
+  name: delete_lock
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/editor/{{editorEventId}}/lock/11111111-1111-1111-1111-111111111111
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,46 @@
+meta {
+  name: get_statistics
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/adopter/statistics
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      statistics: {
+        "statistic_key?": "string",
+        "adopter_key?": "string",
+        job_count: "integer",
+        event_count: "integer",
+        series_count: "integer",
+        user_count: "integer",
+        ca_count: "integer",
+        total_minutes: "integer",
+        tenant_count: "integer",
+        hosts: [{
+          cores: "integer",
+          max_load: "number",
+          memory: "integer",
+          hostname: "string",
+          disk_space: "integer",
+          services: "string"
+        }],
+        version: "string"
+      },
+      "tobira?": "any"
+    });
+  });
+}

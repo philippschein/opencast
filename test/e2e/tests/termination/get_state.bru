@@ -1,0 +1,28 @@
+meta {
+  name: get_state
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/termination/state
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { state: "string" });
+  });
+
+  test("State should be a known value", function() {
+    expect(["none", "wait", "ready"]).to.include(res.getBody().state);
+  });
+}

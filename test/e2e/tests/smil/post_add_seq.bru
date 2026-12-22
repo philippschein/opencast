@@ -1,0 +1,43 @@
+meta {
+  name: post_add_seq
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/smil/addSeq
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  smil: {{smilDocument}}
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      smil-response
+        entity
+          seq id
+        smil baseProfile id version
+          head id
+            meta id name content
+          body id
+            seq id`);
+  });
+}
+
+script:post-response {
+  // The smil element inherits its namespace from the response, so declare it for standalone use.
+  const smil = res.getBody().match(/<smil [\s\S]*?<\/smil>/)[0];
+  bru.setVar("smilWithSequence", smil.replace("<smil ", '<smil xmlns="http://www.w3.org/ns/SMIL" '));
+  bru.setVar("smilSequenceId", smil.match(/<seq [^>]*id="([^"]+)"/)[1]);
+}

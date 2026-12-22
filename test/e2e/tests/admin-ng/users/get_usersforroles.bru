@@ -5,12 +5,20 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/admin-ng/users/usersforroles.json
+  url: {{baseUrl}}/admin-ng/users/usersforroles.json?roles=%5B%22ROLE_USER_ADMIN%22%5D
   body: none
   auth: inherit
 }
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains application/json
 }
 
+tests {
+  const { checkJson, mapOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), mapOf("any"));
+  });
+}

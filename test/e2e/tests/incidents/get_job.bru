@@ -1,0 +1,31 @@
+meta {
+  name: get_job
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/services/job/{{incidentJobId}}.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+script:pre-request {
+  const { waitForJob } = require("./lib/jobs.js");
+  await waitForJob(require("axios"), bru, `<job id="${bru.getVar("incidentJobId")}">`);
+}
+
+tests {
+  test("Job should be finished", function() {
+    expect(res.getBody()).to.include('status="FINISHED"');
+  });
+}
+
+script:post-response {
+  bru.setVar("incidentJob", res.getBody());
+}

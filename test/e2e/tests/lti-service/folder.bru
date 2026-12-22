@@ -10,5 +10,9 @@ auth {
 docs {
   # /lti-service
   
-  `post_series` and `post_event` create a series (`ltiSeriesId`) with an event (`ltiEventId`) via `/api`, `get_jobs` lists the events of the series, and the two delete requests delete both. Requests that need the series or the event go before `delete_event`.
+  `post_series` and `post_event` create a series (`ltiSeriesId`) with an event (`ltiEventId`) via `/api`. The next requests read and change the event and copy it to a second series (`ltiTargetSeriesId`, `ltiCopiedEventId`). The delete requests delete the copy and the second series first, then the event and its series. Requests that need the event go before `delete_event`, requests with invalid input at the end.
+  
+  `post_event_update` only changes the metadata. Uploading a video with `POST /lti-service` starts a long workflow and isn't tested here.
+  
+  Known bug: `delete_event_invalid` fails, because Opencast returns 500 instead of 404 for an unknown event.
 }

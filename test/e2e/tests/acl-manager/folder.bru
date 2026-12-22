@@ -10,5 +10,5 @@ auth {
 docs {
   # /acl-manager
   
-  `post_acl` creates an ACL (`aclManagerId`), the next requests read and change ACLs, and `delete_acl` deletes it. Requests that need the ACL go before `delete_acl`, requests with invalid input at the end.
+  `post_acl` creates an ACL (`aclManagerId`), the next requests read and change ACLs, and `delete_acl` deletes it. In between, `post_event` creates an event (`aclManagerEventId`) that gets the ACL, and `delete_event` deletes it. Requests that need the ACL go before `delete_acl`, requests with invalid input at the end.
 }

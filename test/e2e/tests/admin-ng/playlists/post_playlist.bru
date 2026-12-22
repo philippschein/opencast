@@ -1,0 +1,50 @@
+meta {
+  name: post_playlist
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/playlists
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  playlist: {"title":"{{adminNgPlaylistTitle}}","description":"Created by Bruno","creator":"Bruno","entries":[{"contentId":"bruno-event","type":"EVENT"}],"accessControlEntries":[{"allow":true,"role":"ROLE_USER","action":"read"}]}
+}
+
+assert {
+  res.status: eq 201
+  res.headers["content-type"]: contains application/json
+  res.headers.location: contains /admin-ng/playlists/
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("adminNgPlaylistTitle", "Bruno AdminNG Playlist " + Math.floor(Math.random() * 10000000));
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      id: "string",
+      entries: [{ id: "integer", contentId: "string", type: "string" }],
+      title: "string",
+      description: "string",
+      creator: "string",
+      updated: "string",
+      accessControlEntries: [{ id: "integer", allow: "boolean", role: "string", action: "string" }]
+    });
+  });
+
+  test("Playlist should have the title of this folder", function() {
+    expect(res.getBody().title).to.equal(bru.getVar("adminNgPlaylistTitle"));
+  });
+}
+
+script:post-response {
+  bru.setVar("adminNgPlaylistId", res.getBody().id);
+}

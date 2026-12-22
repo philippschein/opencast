@@ -1,0 +1,47 @@
+meta {
+  name: get_registration_deleted
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/adopter/registration
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+script:pre-request {
+  // Leave the registration of a registered instance alone.
+  if (bru.getVar("adopterRegistered") !== false) {
+    bru.runner.skipRequest();
+  }
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      adopterKey: "string",
+      statisticKey: "string",
+      contactMe: "boolean",
+      allowsStatistics: "boolean",
+      allowsErrorReports: "boolean",
+      dateCreated: "string",
+      dateModified: "string",
+      agreedToPolicy: "boolean",
+      registered: "boolean",
+      termsVersionAgreed: "string",
+      deleteMe: "boolean"
+    });
+  });
+
+  test("Registration should be marked for deletion", function() {
+    expect(res.getBody().deleteMe).to.equal(true);
+  });
+}

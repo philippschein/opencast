@@ -1,0 +1,15 @@
+meta {
+  name: get_acl_by_name_invalid
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/acl/acl/non-existent-acl
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

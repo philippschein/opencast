@@ -10,7 +10,12 @@ auth {
 docs {
   # /admin-ng/users
   
-  The list requests come first. `post_user` creates a user with a unique name (`adminNgUsername`), the next requests read and change it, and `delete_user` deletes it. Requests that need the user go before `delete_user`, requests with invalid input at the end.
+  The list requests come first. `post_user` creates a user with a unique name (`adminNgUsername`), the next requests read and change it, and `delete_user` deletes it. `post_self_user` creates a second user (`adminNgSelfUsername`) that changes its own password, and `delete_self_user` deletes it. Requests that need a user go before its delete request, requests with invalid input at the end.
   
-  Known bug: `get_usersforroles` fails, because Opencast throws an unhandled exception (500) instead of returning the user list.
+  `PUT /admin-ng/users/self` changes the password of the user who sends the request. Only call it with the login of a user from this folder, never with the inherited one.
+  
+  Known bugs:
+  
+  - `put_self` fails, because the access rules of Opencast don't let users of the admin interface change their own password (405).
+  - `get_usersforroles_invalid` fails, because Opencast returns 500 instead of 400 when the roles are missing.
 }

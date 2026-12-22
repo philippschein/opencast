@@ -1,0 +1,43 @@
+meta {
+  name: get_event_metadata
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/lti-service/{{ltiEventId}}/metadata
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, listOf, mapOf, oneOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{
+      "locked?": "string",
+      flavor: "string",
+      title: "string",
+      fields: [{
+        id: "string",
+        label: "string",
+        value: oneOf(listOf("string"), "string"),
+        type: "string",
+        readOnly: "boolean",
+        required: "boolean",
+        "collection?": mapOf("string"),
+        "translatable?": "boolean"
+      }]
+    }]);
+  });
+
+  test("Metadata should contain the title of this folder", function() {
+    const title = res.getBody()[0].fields.find(field => field.id === "title");
+    expect(title.value).to.equal(bru.getVar("ltiTitle"));
+  });
+}

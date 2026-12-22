@@ -1,0 +1,15 @@
+meta {
+  name: get_incident_invalid
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/incidents/999999999.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

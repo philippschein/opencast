@@ -1,0 +1,21 @@
+meta {
+  name: get_play
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/play/bruno-event?t=5
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 307
+  res.headers.location: matches /paella8/ui/watch\.html\?id=bruno-event&t=5$
+}
+
+script:pre-request {
+  // Check the redirect itself, not the page behind it.
+  req.setMaxRedirects(0);
+}

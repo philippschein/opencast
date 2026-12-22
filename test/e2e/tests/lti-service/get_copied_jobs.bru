@@ -1,0 +1,24 @@
+meta {
+  name: get_copied_jobs
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/lti-service/jobs?seriesId={{ltiTargetSeriesId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{ title: "string", status: "string" }]);
+  });
+}

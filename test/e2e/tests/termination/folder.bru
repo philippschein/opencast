@@ -1,0 +1,14 @@
+meta {
+  name: /termination
+  seq: 47
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  # /termination
+  
+  Only reads the state. `PUT /termination/state` prepares the whole instance for shutdown and doesn't belong here. New read requests go at the end.
+}

@@ -1,0 +1,33 @@
+meta {
+  name: post_self_user
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/users
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  username: {{adminNgSelfUsername}}
+  password: bruno-secret
+  name: Bruno Self User
+  email: bruno@example.com
+  roles: [{"name":"ROLE_ADMIN_UI","type":"INTERNAL"}]
+}
+
+assert {
+  res.status: eq 201
+  res.headers.location: contains /admin-ng/users/
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("adminNgSelfUsername", "bruno-self-user-" + Math.floor(Math.random() * 10000000));
+}
+
+script:post-response {
+  bru.setVar("adminNgSelfUserCreated", res.getStatus() === 201);
+}

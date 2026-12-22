@@ -1,0 +1,19 @@
+meta {
+  name: post_apply_episode_invalid
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/acl-manager/apply/episode/non-existent-event
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  aclId: {{aclManagerId}}
+}
+
+assert {
+  res.status: eq 404
+}

@@ -1,0 +1,50 @@
+meta {
+  name: post_incident
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/incidents
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  job: {{incidentJob}}
+  date: 2026-01-01T12:00:00Z
+  code: org.opencastproject.nop.1
+  severity: WARNING
+  details: [{"title":"Bruno","content":"Created by Bruno"}]
+  params: bruno=true
+}
+
+assert {
+  res.status: eq 201
+  res.headers["content-type"]: contains application/xml
+  res.headers.location: contains /incidents/
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      incident
+        id
+        jobId
+        serviceType
+        processingHost
+        timestamp
+        severity
+        code
+        descriptionParameters
+          param name
+        details
+          detail title`);
+  });
+}
+
+script:post-response {
+  bru.setVar("incidentId", res.getHeader("location").match(/(\d+)\.xml$/)[1]);
+}

@@ -1,0 +1,36 @@
+meta {
+  name: get_incident_xml
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/incidents/{{incidentId}}.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      incident
+        id
+        jobId
+        serviceType
+        processingHost
+        timestamp
+        severity
+        code
+        descriptionParameters
+          param name
+        details
+          detail title`);
+  });
+}

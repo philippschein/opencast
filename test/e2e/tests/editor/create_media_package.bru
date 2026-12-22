@@ -1,0 +1,33 @@
+meta {
+  name: create_media_package
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/ingest/createMediaPackage
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+        metadata
+        attachments
+        publications`);
+  });
+}
+
+script:post-response {
+  bru.setVar("editorMediaPackage", res.getBody());
+}

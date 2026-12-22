@@ -10,5 +10,7 @@ auth {
 docs {
   # /editor
   
-  Only requests with an unknown media package so far. Requests that need a media package go before them.
+  The first three requests create an event with a unique title (`editorEventId`). The editor only opens events with an internal publication, so `add_dc_catalog` adds one with a track that has no file. That is faster than a workflow that processes a video. The next requests read the event, lock it and save a cut.
+  
+  `post_snapshot_unpublished` removes the publication again, so `delete_event` can delete the event without a workflow. Requests that need the event go before `post_snapshot_unpublished`, requests with an unknown event at the end.
 }

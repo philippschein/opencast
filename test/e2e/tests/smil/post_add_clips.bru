@@ -1,0 +1,46 @@
+meta {
+  name: post_add_clips
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/smil/addClips
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  smil: {{smilWithSequence}}
+  parentId: {{smilSequenceId}}
+  tracks: <track xmlns="http://mediapackage.opencastproject.org" id="bruno-track-1" type="presenter/source"><mimetype>video/mp4</mimetype><url>{{baseUrl}}/bruno-1.mp4</url></track>###<track xmlns="http://mediapackage.opencastproject.org" id="bruno-track-2" type="presenter/source"><mimetype>video/mp4</mimetype><url>{{baseUrl}}/bruno-2.mp4</url></track>
+  start: 0
+  duration: 1000
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      smil-response
+        entity
+          ref id src clipBegin clipEnd paramGroup
+        entity
+          paramGroup id
+            param id name value valuetype
+        smil baseProfile id version
+          head id
+            meta id name content
+            paramGroup id
+              param id name value valuetype
+          body id
+            seq id
+              ref id src clipBegin clipEnd paramGroup`);
+  });
+}

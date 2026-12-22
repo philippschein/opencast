@@ -1,0 +1,19 @@
+meta {
+  name: post_playlist_invalid
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/playlists
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  playlist: not-json
+}
+
+assert {
+  res.status: eq 400
+}

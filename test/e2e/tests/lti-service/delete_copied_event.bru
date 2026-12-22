@@ -1,0 +1,15 @@
+meta {
+  name: delete_copied_event
+  type: http
+  seq: 13
+}
+
+delete {
+  url: {{baseUrl}}/lti-service/{{ltiCopiedEventId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}

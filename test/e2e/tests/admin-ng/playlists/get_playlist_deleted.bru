@@ -1,0 +1,15 @@
+meta {
+  name: get_playlist_deleted
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/playlists/{{adminNgPlaylistId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

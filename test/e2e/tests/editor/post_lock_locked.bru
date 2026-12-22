@@ -1,0 +1,20 @@
+meta {
+  name: post_lock_locked
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/editor/{{editorEventId}}/lock
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  user: other-user
+  uuid: 22222222-2222-2222-2222-222222222222
+}
+
+assert {
+  res.status: eq 409
+}

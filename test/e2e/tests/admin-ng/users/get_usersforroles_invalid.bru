@@ -1,0 +1,15 @@
+meta {
+  name: get_usersforroles_invalid
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/users/usersforroles.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 400
+}

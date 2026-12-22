@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/series/:seriesId/metadata
+  url: {{baseUrl}}/api/series/:seriesId/metadata?type=dublincore/series
   body: none
   auth: inherit
 }
@@ -47,18 +47,14 @@ tests {
 
   test("Response should have the complete structure", function() {
     checkJson(res.getBody(), [{
-      flavor: "string",
-      title: "string",
-      fields: [{
-        id: "string",
-        label: "string",
-        value: oneOf(listOf("string"), "string"),
-        type: "string",
-        readOnly: "boolean",
-        required: "boolean",
-        "translatable?": "boolean",
-        "listprovider?": "string"
-      }]
+      id: "string",
+      label: "string",
+      value: oneOf(listOf("string"), "string"),
+      type: "string",
+      readOnly: "boolean",
+      required: "boolean",
+      "translatable?": "boolean",
+      "listprovider?": "string"
     }]);
   });
 }

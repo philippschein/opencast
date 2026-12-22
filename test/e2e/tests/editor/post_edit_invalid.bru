@@ -1,0 +1,19 @@
+meta {
+  name: post_edit_invalid
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/editor/{{editorEventId}}/edit.json
+  body: json
+  auth: inherit
+}
+
+body:json {
+  not-json
+}
+
+assert {
+  res.status: eq 400
+}

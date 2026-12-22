@@ -1,0 +1,36 @@
+meta {
+  name: post_remove
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/smil/remove
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  smil: {{smilWithSequence}}
+  elementId: {{smilSequenceId}}
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      smil-response
+        entity
+          seq id
+        smil baseProfile id version
+          head id
+            meta id name content
+          body id`);
+  });
+}

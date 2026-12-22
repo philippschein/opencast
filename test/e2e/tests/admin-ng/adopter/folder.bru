@@ -10,5 +10,10 @@ auth {
 docs {
   # /admin-ng/adopter
   
-  Only reads: the terms of use, the registration, its statistics and whether it is up to date. New read requests go at the end. Never call `POST /admin-ng/adopter/registration/finalize`: it sends the registration to the adopter server.
+  The requests that only read come first. `post_registration` saves a registration with test data, the next requests read it, and `delete_registration` deletes the data. On an instance that is registered with the adopter server, these requests are skipped.
+  
+  Nothing may be sent to the adopter server:
+  
+  - Never call `POST /admin-ng/adopter/registration/finalize`, and never save `registered: true`: Opencast then sends the registration.
+  - `delete_registration` only marks the registration, and Opencast sends the deletion to the adopter server once a day. `post_registration_empty` removes the mark, so it has to stay the last request. An empty registration remains, because Opencast can't delete it any other way.
 }

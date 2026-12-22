@@ -1,0 +1,15 @@
+meta {
+  name: get_callback_invalid
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/tobira/callback/invalid-token
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 400
+}

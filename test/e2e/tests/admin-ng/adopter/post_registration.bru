@@ -1,0 +1,46 @@
+meta {
+  name: post_registration
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/adopter/registration
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  organisationName: Bruno Organisation
+  departmentName: Bruno Department
+  firstName: Bruno
+  lastName: Test
+  email: bruno@example.com
+  country: DE
+  postalCode: 12345
+  city: Bruno City
+  street: Bruno Street
+  streetNo: 1
+  contactMe: false
+  systemType: test
+  allowsStatistics: false
+  allowsErrorReports: false
+  agreedToPolicy: false
+  registered: false
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  // Leave the registration of a registered instance alone.
+  const response = await require("axios").get(bru.getEnvVar("baseUrl") + "/admin-ng/adopter/registration", {
+    auth: { username: bru.getEnvVar("username"), password: bru.getEnvVar("password") },
+    validateStatus: () => true
+  });
+  bru.setVar("adopterRegistered", response.status === 200 ? response.data.registered : response.status !== 404);
+  if (bru.getVar("adopterRegistered") !== false) {
+    bru.runner.skipRequest();
+  }
+}

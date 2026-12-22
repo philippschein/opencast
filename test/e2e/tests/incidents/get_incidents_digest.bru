@@ -1,0 +1,35 @@
+meta {
+  name: get_incidents_digest
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/incidents/job/incidents.json?id={{incidentJobId}}&format=digest
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      incidentDigestList: {
+        incident: {
+          id: "integer",
+          jobid: "integer",
+          title: "string",
+          description: "string",
+          date: "string",
+          severity: "string"
+        }
+      }
+    });
+  });
+}

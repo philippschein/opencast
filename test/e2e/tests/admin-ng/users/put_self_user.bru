@@ -1,0 +1,22 @@
+meta {
+  name: put_self_user
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/admin-ng/users/{{adminNgSelfUsername}}.json
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  password: bruno-secret
+  name: Bruno Self User
+  email: bruno@example.com
+  roles: [{"name":"ROLE_ADMIN_UI","type":"INTERNAL"},{"name":"ROLE_UI_USERS_EDIT","type":"INTERNAL"}]
+}
+
+assert {
+  res.status: eq 200
+}

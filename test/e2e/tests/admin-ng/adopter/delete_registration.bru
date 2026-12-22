@@ -1,0 +1,22 @@
+meta {
+  name: delete_registration
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/admin-ng/adopter/registration
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  // Leave the registration of a registered instance alone.
+  if (bru.getVar("adopterRegistered") !== false) {
+    bru.runner.skipRequest();
+  }
+}

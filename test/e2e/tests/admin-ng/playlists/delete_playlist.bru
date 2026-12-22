@@ -1,0 +1,32 @@
+meta {
+  name: delete_playlist
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/admin-ng/playlists/{{adminNgPlaylistId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      id: "string",
+      entries: [{ id: "integer", contentId: "string", type: "string" }],
+      title: "string",
+      description: "string",
+      creator: "string",
+      updated: "string",
+      accessControlEntries: [{ id: "integer", allow: "boolean", role: "string", action: "string" }]
+    });
+  });
+}

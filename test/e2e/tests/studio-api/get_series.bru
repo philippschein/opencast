@@ -1,0 +1,28 @@
+meta {
+  name: get_series
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/studio-api/series.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{ id: "string", title: "string" }]);
+  });
+
+  test("List should contain the series of this folder", function() {
+    expect(res.getBody().map(series => series.id)).to.include(bru.getVar("studioSeriesId"));
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: post_get
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/redirect/get
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  target: /info/me.json
+}
+
+assert {
+  res.status: eq 303
+  res.headers.location: eq {{baseUrl}}/info/me.json
+}
+
+script:pre-request {
+  // Check the redirect itself, not the page behind it.
+  req.setMaxRedirects(0);
+}

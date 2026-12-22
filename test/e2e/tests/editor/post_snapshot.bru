@@ -1,0 +1,19 @@
+meta {
+  name: post_snapshot
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/assets/snapshot
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  mediapackage: {{editorPublishedMediaPackage}}
+}
+
+assert {
+  res.status: eq 204
+}

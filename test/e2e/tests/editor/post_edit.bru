@@ -1,0 +1,33 @@
+meta {
+  name: post_edit
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/editor/{{editorEventId}}/edit.json
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "segments": [
+      { "id": "1", "start": 0, "end": 500, "deleted": false },
+      { "id": "2", "start": 500, "end": 1000, "deleted": true }
+    ],
+    "tracks": [
+      {
+        "id": "bruno-track",
+        "flavor": { "type": "presenter", "subtype": "preview" },
+        "audio_stream": { "available": false, "enabled": true },
+        "video_stream": { "available": true, "enabled": true }
+      }
+    ],
+    "metadataJSON": "[]"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,14 @@
+meta {
+  name: /playlists
+  seq: 17
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  # /admin-ng/playlists
+  
+  `post_playlist` creates a playlist with a unique title (`adminNgPlaylistId`), the next requests read and change it, and `delete_playlist` deletes it. Requests that need the playlist go before `delete_playlist`, requests with invalid input at the end.
+}

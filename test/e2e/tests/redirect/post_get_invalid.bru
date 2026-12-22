@@ -1,0 +1,20 @@
+meta {
+  name: post_get_invalid
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/redirect/get
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 400
+}
+
+script:pre-request {
+  // Check the redirect itself, not the page behind it.
+  req.setMaxRedirects(0);
+}

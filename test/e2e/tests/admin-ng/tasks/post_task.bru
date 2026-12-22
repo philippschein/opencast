@@ -1,0 +1,32 @@
+meta {
+  name: post_task
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/tasks/new
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  metadata: {"workflow":"noop","configuration":{"{{tasksEventId}}":{}}}
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), ["integer"]);
+  });
+}
+
+script:post-response {
+  const { waitForWorkflows } = require("./lib/jobs.js");
+  await waitForWorkflows(require("axios"), bru, bru.getVar("tasksEventId"));
+}

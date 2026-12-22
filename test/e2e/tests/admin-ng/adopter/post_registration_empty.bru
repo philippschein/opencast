@@ -1,0 +1,26 @@
+meta {
+  name: post_registration_empty
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/adopter/registration
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  registered: false
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  // Leave the registration of a registered instance alone.
+  if (bru.getVar("adopterRegistered") !== false) {
+    bru.runner.skipRequest();
+  }
+}

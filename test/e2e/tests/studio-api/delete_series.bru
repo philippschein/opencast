@@ -1,0 +1,15 @@
+meta {
+  name: delete_series
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/api/series/{{studioSeriesId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}

@@ -1,0 +1,42 @@
+meta {
+  name: post_event
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/events
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  metadata: [{"flavor":"dublincore/episode","fields":[{"id":"title","value":"{{aclManagerEventTitle}}"}]}]
+  processing: {"workflow":"noop"}
+  acl: [{"allow":true,"action":"read","role":"ROLE_USER"},{"allow":true,"action":"write","role":"ROLE_USER"}]
+}
+
+assert {
+  res.status: eq 201
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
+  res.headers.location: contains /api/events/
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("aclManagerEventTitle", "Bruno ACL Manager Event " + Math.floor(Math.random() * 10000000));
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { identifier: "string" });
+  });
+}
+
+script:post-response {
+  const { waitForWorkflows } = require("./lib/jobs.js");
+  bru.setVar("aclManagerEventId", res.getBody().identifier);
+  await waitForWorkflows(require("axios"), bru, bru.getVar("aclManagerEventId"));
+}

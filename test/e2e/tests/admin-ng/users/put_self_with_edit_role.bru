@@ -1,0 +1,31 @@
+meta {
+  name: put_self_with_edit_role
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{baseUrl}}/admin-ng/users/self
+  body: formUrlEncoded
+  auth: basic
+}
+
+auth:basic {
+  username: {{adminNgSelfUsername}}
+  password: bruno-secret
+}
+
+body:form-urlencoded {
+  password: bruno-new-secret
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  // Never change the password of another user.
+  if (!bru.getVar("adminNgSelfUserCreated")) {
+    bru.runner.skipRequest();
+  }
+}

@@ -1,0 +1,25 @@
+meta {
+  name: post_event_update
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/lti-service
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  eventId: {{ltiEventId}}
+  metadata: [{"flavor":"dublincore/episode","title":"EVENTS.EVENTS.DETAILS.CATALOG.EPISODE","fields":[{"id":"title","value":"{{ltiTitle}} updated"}]}]
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  const { waitForWorkflows } = require("./lib/jobs.js");
+  await waitForWorkflows(require("axios"), bru, bru.getVar("ltiEventId"));
+}

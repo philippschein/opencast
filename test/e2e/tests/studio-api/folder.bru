@@ -1,0 +1,14 @@
+meta {
+  name: /studio-api
+  seq: 46
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  # /studio-api
+  
+  `post_series` creates a series with a unique title (`studioSeriesId`) via `/api/series`, the next requests list it, and `delete_series` deletes it. Requests that need the series go before `delete_series`, requests with invalid input at the end.
+}

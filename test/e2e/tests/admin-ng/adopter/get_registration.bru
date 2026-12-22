@@ -1,7 +1,7 @@
 meta {
   name: get_registration
   type: http
-  seq: 2
+  seq: 4
 }
 
 get {
@@ -12,5 +12,48 @@ get {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains application/json
 }
 
+script:pre-request {
+  // Leave the registration of a registered instance alone.
+  if (bru.getVar("adopterRegistered") !== false) {
+    bru.runner.skipRequest();
+  }
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      adopterKey: "string",
+      statisticKey: "string",
+      organisationName: "string",
+      departmentName: "string",
+      firstName: "string",
+      lastName: "string",
+      email: "string",
+      country: "string",
+      postalCode: "string",
+      city: "string",
+      street: "string",
+      streetNo: "string",
+      systemType: "string",
+      contactMe: "boolean",
+      allowsStatistics: "boolean",
+      allowsErrorReports: "boolean",
+      dateCreated: "string",
+      dateModified: "string",
+      agreedToPolicy: "boolean",
+      registered: "boolean",
+      termsVersionAgreed: "string",
+      deleteMe: "boolean"
+    });
+  });
+
+  test("Registration should contain the saved data", function() {
+    expect(res.getBody().organisationName).to.equal("Bruno Organisation");
+    expect(res.getBody().registered).to.equal(false);
+  });
+}

@@ -1,0 +1,54 @@
+meta {
+  name: add_dc_catalog
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/ingest/addDCCatalog
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  flavor: dublincore/episode
+  mediaPackage: {{editorMediaPackage}}
+  dublinCore: <?xml version="1.0" encoding="UTF-8"?><dublincore xmlns="http://www.opencastproject.org/xsd/1.0/dublincore/" xmlns:dcterms="http://purl.org/dc/terms/"><dcterms:title>{{editorEventTitle}}</dcterms:title></dublincore>
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("editorEventTitle", "Bruno Editor Event " + Math.floor(Math.random() * 10000000));
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+        metadata
+          catalog id type
+            mimetype
+            tags
+            url
+        attachments
+        publications`);
+  });
+}
+
+script:post-response {
+  const mediaPackage = res.getBody();
+  bru.setVar("editorMediaPackage", mediaPackage);
+  bru.setVar("editorEventId", mediaPackage.match(/<mediapackage[^>]* id="([^"]+)"/)[1]);
+
+  // The editor only opens events with an internal publication.
+  const publication = `<publications><publication id="bruno-internal" channel="internal"><mimetype>text/html</mimetype><tags/><url>${bru.getEnvVar("baseUrl")}/editor-ui/index.html</url><media><track id="bruno-track" type="presenter/preview"><mimetype>video/mp4</mimetype><tags/><url>${bru.getEnvVar("baseUrl")}/bruno.mp4</url><duration>1000</duration><video id="video-1"><resolution>320x240</resolution></video></track></media></publication></publications>`;
+  bru.setVar("editorPublishedMediaPackage", mediaPackage.replace(/<publications\s*\/>/, publication));
+}

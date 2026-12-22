@@ -10,5 +10,5 @@ auth {
 docs {
   # /smil
   
-  `post_create` creates a SMIL document (`smilDocument`), and the next requests add a `par` and a `meta` element to it. Requests that need the document go after `post_create`.
+  `post_create` creates a SMIL document (`smilDocument`), and the next requests add a `par`, a `meta` and a `seq` element to it. The requests after `post_add_seq` use the document with the `seq` element (`smilWithSequence`). Opencast doesn't store the document, so every request sends it along. Requests that need the document go after `post_create`, requests with invalid input at the end.
 }

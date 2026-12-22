@@ -1,0 +1,31 @@
+meta {
+  name: post_copy
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/lti-service/{{ltiEventId}}/copy?seriesId={{ltiTargetSeriesId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}
+
+script:post-response {
+  // The response doesn't name the copy, so wait until it is in the target series.
+  const { waitForWorkflows } = require("./lib/jobs.js");
+  const url = bru.getEnvVar("baseUrl") + "/api/events?filter=is_part_of:" + bru.getVar("ltiTargetSeriesId");
+  const auth = { username: bru.getEnvVar("username"), password: bru.getEnvVar("password") };
+  for (let i = 0; i < 60; i++) {
+    const events = (await require("axios").get(url, { auth })).data;
+    if (events.length > 0) {
+      bru.setVar("ltiCopiedEventId", events[0].identifier);
+      break;
+    }
+    await bru.sleep(500);
+  }
+  await waitForWorkflows(require("axios"), bru, bru.getVar("ltiEventId"));
+}

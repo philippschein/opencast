@@ -1,0 +1,36 @@
+meta {
+  name: get_incident_json
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/incidents/{{incidentId}}.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      incident: {
+        id: "integer",
+        jobId: "integer",
+        serviceType: "string",
+        processingHost: "string",
+        timestamp: "string",
+        severity: "string",
+        code: "string",
+        descriptionParameters: { param: { name: "string", $: "string" } },
+        details: { detail: { title: "string", $: "string" } }
+      }
+    });
+  });
+}

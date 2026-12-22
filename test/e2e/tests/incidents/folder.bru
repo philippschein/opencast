@@ -10,5 +10,5 @@ auth {
 docs {
   # /incidents
   
-  `create_nop_job` starts a job via `/nop/nop` (`incidentJobId`), and the incident requests read its incidents. Requests that need a job go after `create_nop_job`, requests with invalid input at the end.
+  `create_nop_job` starts a job via `/nop/nop` (`incidentJobId`), and `post_incident` adds an incident to it (`incidentId`). The next requests read the incident alone, in lists and as text. Requests that need the incident go after `post_incident`, requests with invalid input at the end. Opencast can't delete incidents, so the incident stays with its job.
 }

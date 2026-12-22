@@ -1,0 +1,15 @@
+meta {
+  name: delete_event
+  type: http
+  seq: 15
+}
+
+delete {
+  url: {{baseUrl}}/api/events/{{editorEventId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}
