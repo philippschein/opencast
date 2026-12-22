@@ -1,0 +1,57 @@
+meta {
+  name: get_videogrid_job
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/services/job/{{videogridJobId}}.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, oneOrList } = require("./lib/structure.js");
+
+  test("Job should be finished", function() {
+    expect(res.getBody().job.status).to.equal("FINISHED");
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      job: {
+        id: "integer",
+        version: "integer",
+        type: "string",
+        status: "string",
+        creator: "string",
+        organization: "string",
+        url: "string",
+        operation: "string",
+        args: { arg: oneOrList("string|integer|number|boolean") },
+        createdHost: "string",
+        processingHost: "string",
+        dateCreated: "string",
+        dateStarted: "string",
+        dateCompleted: "string",
+        queueTime: "integer",
+        runTime: "integer",
+        payload: "string",
+        dispatchable: "boolean",
+        jobLoad: "number"
+      }
+    });
+  });
+}
+
+script:post-response {
+  const file = String(res.getBody().job.payload).match(/\/files\/collection\/videogrid\/([^<"]+)/);
+  if (file) {
+    bru.setVar("videogridFile", file[1]);
+  }
+}

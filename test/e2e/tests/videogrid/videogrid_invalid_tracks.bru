@@ -1,0 +1,20 @@
+meta {
+  name: videogrid_invalid_tracks
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/videogrid/videogrid
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  section: {"x":0,"y":0,"width":224,"height":50,"bgColor":"0xFFFFFF","duration":1000,"tiles":[{"trackId":"{{vgTrackId}}","width":224,"height":50,"startTime":0}]}
+  sourceTracks: no XML
+}
+
+assert {
+  res.status: eq 400
+}

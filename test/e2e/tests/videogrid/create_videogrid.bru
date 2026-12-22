@@ -1,7 +1,7 @@
 meta {
   name: create_videogrid
   type: http
-  seq: 3
+  seq: 5
 }
 
 post {
@@ -11,15 +11,40 @@ post {
 }
 
 body:form-urlencoded {
-  command: -i
-  command: {{vgTrackId}}
-  command: -filter_complex
-  command: null
-  command: out.mp4
-  tracks: {{vgTrackXml}}
+  section: {"x":0,"y":0,"width":224,"height":50,"bgColor":"0xFFFFFF","duration":1000,"tiles":[{"trackId":"{{vgTrackId}}","width":224,"height":50,"startTime":0}]}
+  sourceTracks: {{vgTrackXml}}
 }
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains text/xml
 }
 
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Video grid should start a job", function() {
+    expect(res.getBody()).to.be.a('string');
+    expect(res.getBody()).to.match(/<(ns\d+:)?job/);
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      job id version status type
+        creator
+        organization
+        url
+        operation
+        args
+          arg
+        queueTime
+        runTime
+        dispatchable
+        jobLoad`);
+  });
+}
+
+script:post-response {
+  const { waitForJob } = require("./lib/jobs.js");
+  bru.setVar("videogridJobId", await waitForJob(require("axios"), bru, res.getBody()));
+}

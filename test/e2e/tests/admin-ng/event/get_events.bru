@@ -1,11 +1,11 @@
 meta {
   name: get_events
   type: http
-  seq: 1
+  seq: 2
 }
 
 get {
-  url: {{baseUrl}}/admin-ng/event/events.json?limit=1
+  url: {{baseUrl}}/admin-ng/event/events.json?filter=textFilter:{{adminNgEventTitle}}&limit=1
   body: none
   auth: inherit
 }
@@ -28,9 +28,13 @@ tests {
     }
   });
 
+  test("The list should contain the event of this folder", function() {
+    expect(res.getBody().results[0].id).to.equal(bru.getVar("adminNgEventId"));
+  });
+
   test("Response should have the complete structure", function() {
     checkJson(res.getBody(), {
-      results: listOf({
+      results: [{
         id: "string",
         title: "string",
         source: "string",
@@ -52,19 +56,12 @@ tests {
         language: "string",
         language_translation_key: "string",
         technical_presenters: listOf("string"),
-        publications: [{ id: "string", name: "string", url: "string" }]
-      }),
+        publications: listOf({ id: "string", name: "string", url: "string" })
+      }],
       count: "integer",
       total: "integer",
       offset: "integer",
       limit: "integer"
     });
   });
-}
-
-script:post-response {
-  const body = res.getBody();
-  if (body && Array.isArray(body.results) && body.results.length > 0) {
-    bru.setVar('adminNgEventId', body.results[0].id);
-  }
 }

@@ -1,0 +1,15 @@
+meta {
+  name: delete_videogrid
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/files/collection/videogrid/{{videogridFile}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}

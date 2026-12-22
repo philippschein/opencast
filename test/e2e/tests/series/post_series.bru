@@ -1,0 +1,47 @@
+meta {
+  name: post_series
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/series/
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  series: <?xml version="1.0" encoding="UTF-8"?><dublincore xmlns="http://www.opencastproject.org/xsd/1.0/dublincore/" xmlns:dcterms="http://purl.org/dc/terms/"><dcterms:title>{{internalSeriesTitle}}</dcterms:title></dublincore>
+  acl: <?xml version="1.0" encoding="UTF-8"?><acl xmlns="http://org.opencastproject.security"><ace><role>ROLE_USER</role><action>read</action><allow>true</allow></ace></acl>
+}
+
+assert {
+  res.status: eq 201
+  res.headers.location: contains /series/
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("internalSeriesTitle", "Bruno Series " + Math.floor(Math.random() * 10000000));
+  // Start of the range in get_all_in_range, a minute earlier in case the clocks differ.
+  bru.setVar("internalSeriesFrom", Date.now() - 60000);
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      dublincore
+        created
+        identifier
+        title`);
+  });
+}
+
+script:post-response {
+  const match = String(res.getBody()).match(/<dcterms:identifier>([^<]+)</);
+  if (match) {
+    bru.setVar("internalSeriesId", match[1]);
+  }
+}

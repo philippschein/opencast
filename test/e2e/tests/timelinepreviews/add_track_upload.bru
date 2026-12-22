@@ -13,16 +13,35 @@ post {
 body:multipart-form {
   flavor: presentation/source
   mediaPackage: {{mediaPackage_A}}
-  BODY: @file(track.mp4)
+  BODY: @file(test.mp4)
 }
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+          track id type
+            mimetype
+            tags
+            url
+            live
+        metadata
+        attachments
+        publications`);
+  });
 }
 
 script:post-response {
   const body = res.getBody();
-  const urlMatch = body.match(/<url>([^<]+?\/track\.mp4)<\/url>/);
+  const urlMatch = body.match(/<url>([^<]+?\/test\.mp4)<\/url>/);
   const trackMatch = body.match(/<track[\s\S]*?<\/track>/);
   
   if (urlMatch && trackMatch) {

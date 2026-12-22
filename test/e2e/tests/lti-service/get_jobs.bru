@@ -1,11 +1,11 @@
 meta {
   name: get_jobs
   type: http
-  seq: 2
+  seq: 4
 }
 
 get {
-  url: {{baseUrl}}/lti-service/jobs?seriesId=s00001
+  url: {{baseUrl}}/lti-service/jobs?seriesId={{ltiSeriesId}}
   body: none
   auth: inherit
 }
@@ -16,13 +16,13 @@ assert {
 }
 
 tests {
-  const { checkJson, listOf } = require("./lib/structure.js");
+  const { checkJson } = require("./lib/structure.js");
 
   test("LTI jobs response should be an array", function() {
     expect(res.getBody()).to.be.an('array');
   });
 
   test("Response should have the complete structure", function() {
-    checkJson(res.getBody(), listOf("any"));
+    checkJson(res.getBody(), [{ title: "string", status: "string" }]);
   });
 }

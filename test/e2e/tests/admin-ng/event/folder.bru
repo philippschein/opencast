@@ -10,5 +10,5 @@ auth {
 docs {
   # /admin-ng/event
   
-  `get_events` stores the ID of the first event in the list (`adminNgEventId`), and the event requests read that event. The requests for new events need no event. Requests that need an event go after `get_events`, requests with invalid input at the end.
+  `post_event` creates an event with a unique title (`adminNgEventId`) via `/api/events`, the event requests read it, and `delete_event` deletes it. Requests that need the event go before `delete_event`, requests with invalid input at the end.
 }

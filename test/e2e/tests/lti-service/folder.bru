@@ -10,5 +10,5 @@ auth {
 docs {
   # /lti-service
   
-  Only reads; `get_jobs` uses the series ID `s00001`. New read requests go at the end.
+  `post_series` and `post_event` create a series (`ltiSeriesId`) with an event (`ltiEventId`) via `/api`, `get_jobs` lists the events of the series, and the two delete requests delete both. Requests that need the series or the event go before `delete_event`.
 }

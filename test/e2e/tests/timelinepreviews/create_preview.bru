@@ -1,7 +1,7 @@
 meta {
   name: create_preview
   type: http
-  seq: 3
+  seq: 5
 }
 
 post {
@@ -17,15 +17,37 @@ body:multipart-form {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains xml
+  res.headers["content-type"]: contains text/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Timeline preview job should be created successfully", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.match(/<(ns\d+:)?job/);
   });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      job id version status type
+        creator
+        organization
+        url
+        operation
+        args
+          arg
+        queueTime
+        runTime
+        dispatchable
+        jobLoad`);
+  });
+}
+
+script:post-response {
+  const { waitForJob } = require("./lib/jobs.js");
+  bru.setVar("previewJobId", await waitForJob(require("axios"), bru, res.getBody()));
 }
 
 settings {

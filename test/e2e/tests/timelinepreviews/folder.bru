@@ -10,5 +10,7 @@ auth {
 docs {
   # /timelinepreviews
   
-  `create_media_package` and `add_track_upload` create a media package with a track (`mediaPackage_A`, `trackXml_A`), and `create_preview` starts a timeline preview job for the track. Requests that need the track go after `add_track_upload`, requests with invalid input at the end.
+  `create_media_package` and `add_track_upload` create a media package with a track (`mediaPackage_A`, `trackXml_A`), and `inspect_track` adds the duration and streams of the video to the track. `create_preview` starts a job, waits for it, and `get_preview_job` checks that it is finished. Requests with invalid input follow. `delete_preview` and `discard_media_package` delete the result and the media package. Requests that need the track go before `delete_preview`.
+  
+  Known bug: `create_preview_invalid_track` fails, because Opencast returns 500 instead of 400 for a track it cannot parse.
 }

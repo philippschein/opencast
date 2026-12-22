@@ -1,0 +1,16 @@
+meta {
+  name: get_series_access_no_acl
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/series/{{adminNgSeriesNoAclId}}/access.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}

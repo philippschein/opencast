@@ -11,4 +11,6 @@ docs {
   # /statistics
   
   `get_providers` reads the providers. The other requests are invalid: `get_timeseries_invalid` asks for an unknown provider and `get_write_duration_invalid` sends no parameters. Valid ones need a statistics provider or an InfluxDB. New read requests go before the invalid ones.
+  
+  Known bug: both invalid requests fail, because Opencast returns 500 instead of 404 for an unknown provider and instead of 400 for missing parameters.
 }

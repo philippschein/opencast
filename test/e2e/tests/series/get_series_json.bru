@@ -1,7 +1,7 @@
 meta {
   name: get_series_json
   type: http
-  seq: 3
+  seq: 4
 }
 
 get {
@@ -12,12 +12,24 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Series by ID should return dublin core metadata", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      "http://purl.org/dc/terms/": {
+        created: [{ value: "string", type: "string" }],
+        title: [{ value: "string" }],
+        identifier: [{ value: "string" }]
+      }
+    });
   });
 }

@@ -1,0 +1,19 @@
+meta {
+  name: discard_media_package
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/ingest/discardMediaPackage
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  mediaPackage: {{mediaPackage_A}}
+}
+
+assert {
+  res.status: eq 200
+}

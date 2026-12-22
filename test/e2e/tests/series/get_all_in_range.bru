@@ -1,11 +1,11 @@
 meta {
   name: get_all_in_range
   type: http
-  seq: 2
+  seq: 3
 }
 
 get {
-  url: {{baseUrl}}/series/allInRangeAdministrative.json?from=0&limit=3
+  url: {{baseUrl}}/series/allInRangeAdministrative.json?from={{internalSeriesFrom}}&limit=100
   body: none
   auth: inherit
 }
@@ -27,6 +27,10 @@ tests {
     expect(body[0].dublinCore).to.be.an('object');
   });
 
+  test("The list should contain the series of this folder", function() {
+    expect(res.getBody().map(series => series.id)).to.include(bru.getVar("internalSeriesId"));
+  });
+
   test("Response should have the complete structure", function() {
     checkJson(res.getBody(), [{
       id: "string",
@@ -34,17 +38,10 @@ tests {
       dublinCore: {
         "http://purl.org/dc/terms/": mapOf([{ value: "string", "type?": "string" }])
       },
-      accessControl: "string",
+      "accessControl?": "string",
       modifiedDate: "string",
-      deletionDate: "string",
+      "deletionDate?": "string",
       creator: { username: "string", name: "string" }
     }]);
   });
-}
-
-script:post-response {
-  const body = res.getBody();
-  if (Array.isArray(body) && body.length > 0) {
-    bru.setVar('internalSeriesId', body[0].id);
-  }
 }

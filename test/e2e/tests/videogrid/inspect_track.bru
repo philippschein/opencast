@@ -1,0 +1,50 @@
+meta {
+  name: inspect_track
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/inspection/enrich
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  mediaPackageElement: {{vgTrackXml}}
+  override: true
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Inspection should start a job", function() {
+    expect(res.getBody()).to.be.a('string');
+    expect(res.getBody()).to.match(/<(ns\d+:)?job/);
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      job id version status type
+        creator
+        organization
+        url
+        operation
+        args
+          arg
+        queueTime
+        runTime
+        dispatchable
+        jobLoad`);
+  });
+}
+
+script:post-response {
+  const { waitForJob } = require("./lib/jobs.js");
+  bru.setVar("videogridInspectJobId", await waitForJob(require("axios"), bru, res.getBody()));
+}

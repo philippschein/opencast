@@ -1,0 +1,15 @@
+meta {
+  name: delete_waveform
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/files/collection/waveform/{{waveformFile}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}

@@ -1,7 +1,7 @@
 meta {
   name: videogrid_invalid
   type: http
-  seq: 4
+  seq: 7
 }
 
 post {
@@ -11,8 +11,8 @@ post {
 }
 
 body:form-urlencoded {
-  command: -i non-existent-track-id -filter_complex null out.mp4
-  tracks: {{vgTrackXml}}
+  section: no JSON
+  sourceTracks: {{vgTrackXml}}
 }
 
 assert {

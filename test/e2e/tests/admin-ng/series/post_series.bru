@@ -1,0 +1,39 @@
+meta {
+  name: post_series
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/series
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  metadata: [{"flavor":"dublincore/series","fields":[{"id":"title","value":"{{adminNgSeriesTitle}}"},{"id":"creator","value":["Bruno"]}]}]
+  acl: [{"allow":true,"action":"read","role":"ROLE_USER"},{"allow":true,"action":"write","role":"ROLE_USER"}]
+}
+
+assert {
+  res.status: eq 201
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
+  res.headers.location: contains /api/series/
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("adminNgSeriesTitle", "Bruno Admin Series " + Math.floor(Math.random() * 10000000));
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { identifier: "string" });
+  });
+}
+
+script:post-response {
+  bru.setVar("adminNgSeriesId", res.getBody().identifier);
+}

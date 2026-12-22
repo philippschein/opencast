@@ -10,5 +10,7 @@ auth {
 docs {
   # /series
   
-  `get_all_in_range` stores the ID of the first series in the list (`internalSeriesId`), and the next requests read that series. Requests that need a series go after `get_all_in_range`, requests with invalid input at the end.
+  `post_series` creates a series with a unique title and an ACL (`internalSeriesId`), the next requests read it, and `delete_series` deletes it. Requests that need the series go before `delete_series`, requests with invalid input at the end.
+  
+  `post_series` does not check the content type, because Opencast labels the XML response with whatever type the client accepts.
 }

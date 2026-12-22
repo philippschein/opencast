@@ -1,0 +1,15 @@
+meta {
+  name: delete_series_no_acl
+  type: http
+  seq: 13
+}
+
+delete {
+  url: {{baseUrl}}/admin-ng/series/{{adminNgSeriesNoAclId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

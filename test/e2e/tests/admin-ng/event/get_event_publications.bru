@@ -1,7 +1,7 @@
 meta {
   name: get_event_publications
   type: http
-  seq: 9
+  seq: 10
 }
 
 get {
@@ -16,7 +16,7 @@ assert {
 }
 
 tests {
-  const { checkJson } = require("./lib/structure.js");
+  const { checkJson, listOf } = require("./lib/structure.js");
 
   test("Event publications response should be an object", function() {
     expect(res.getBody()).to.be.an('object');
@@ -24,7 +24,7 @@ tests {
 
   test("Response should have the complete structure", function() {
     checkJson(res.getBody(), {
-      publications: [{ id: "string", name: "string", url: "string" }],
+      publications: listOf({ id: "string", name: "string", url: "string" }),
       "start-date": "string",
       "end-date": "string"
     });

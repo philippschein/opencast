@@ -1,0 +1,39 @@
+meta {
+  name: post_series_no_acl
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/series/
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  series: <?xml version="1.0" encoding="UTF-8"?><dublincore xmlns="http://www.opencastproject.org/xsd/1.0/dublincore/" xmlns:dcterms="http://purl.org/dc/terms/"><dcterms:title>{{adminNgSeriesTitle}} without ACL</dcterms:title></dublincore>
+}
+
+assert {
+  res.status: eq 201
+  res.headers.location: contains /series/
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      dublincore
+        created
+        identifier
+        title`);
+  });
+}
+
+script:post-response {
+  const match = String(res.getBody()).match(/<dcterms:identifier>([^<]+)</);
+  if (match) {
+    bru.setVar("adminNgSeriesNoAclId", match[1]);
+  }
+}

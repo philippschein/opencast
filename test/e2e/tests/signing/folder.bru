@@ -11,4 +11,6 @@ docs {
   # /signing
   
   Only checks which URLs can be signed and signs one. New requests go at the end.
+  
+  Known bug: `get_sign` fails, because Opencast throws a NullPointerException (500) when no signing provider accepts the URL, instead of returning 400.
 }

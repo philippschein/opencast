@@ -1,0 +1,20 @@
+meta {
+  name: create_preview_invalid_track
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/timelinepreviews/create
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  track: no XML
+  imageCount: 5
+}
+
+assert {
+  res.status: eq 400
+}

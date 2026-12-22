@@ -15,7 +15,9 @@ They run in CI against a freshly built Opencast (see the step "run bruno tests" 
 | `tests/**/*.bru`                    | One file per request                                                       |
 | `tests/**/folder.bru`               | Folder name and its position in the run (`seq`)                            |
 | `lib/structure.js`                  | Helper for checking the complete structure of a response                   |
+| `lib/jobs.js`                       | Helper for waiting until a job is finished                                 |
 | `test.mp4`                          | Video uploaded by `ingest` (track, attachment) and `api_events` (track)    |
+|                                     | and by `playlist`, `timelinepreviews`, `videogrid` and `waveform` (track)  |
 | `catalog.xml`                       | Dublin Core episode catalog uploaded by `ingest`                           |
 | `mediapackage.zip`                  | Zipped media package for `addZippedMediaPackage` (only a `manifest.xml`)   |
 | `package.json`, `package-lock.json` | Bruno CLI version for `npm ci`, pinned with all its dependencies           |
@@ -101,6 +103,13 @@ tests {
 
 A missing or additional field and a changed type fail the test. `?` marks an optional field, a list in `[ ]` must
 not be empty, and `listOf` also accepts an empty one. The comments in `lib/structure.js` describe the other helpers.
+
+### Waiting for Jobs
+
+A request that starts a job waits for it in its post-response script with `waitForJob` from `lib/jobs.js`, and the
+next request reads the job and checks that it is `FINISHED` (see `waveform/create_waveform.bru` and
+`waveform/get_waveform_job.bru`). A track needs its duration and streams before a job can use it, so the media
+folders inspect it first.
 
 ### Rules
 

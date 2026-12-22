@@ -1,0 +1,57 @@
+meta {
+  name: post_event
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/events
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  metadata: [{"flavor":"dublincore/episode","fields":[{"id":"title","value":"{{adminNgEventTitle}}"},{"id":"creator","value":["Bruno"]}]}]
+  processing: {"workflow":"noop"}
+  acl: [{"allow":true,"action":"read","role":"ROLE_USER"},{"allow":true,"action":"write","role":"ROLE_USER"}]
+}
+
+assert {
+  res.status: eq 201
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
+  res.headers.location: contains /api/events/
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("adminNgEventTitle", "Bruno Admin Event " + Math.floor(Math.random() * 10000000));
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { identifier: "string" });
+  });
+}
+
+script:post-response {
+  if (res.getStatus() === 201) {
+    const axios = require('axios');
+    const id = res.getBody().identifier;
+    bru.setVar("adminNgEventId", id);
+    const url = bru.getEnvVar('baseUrl') + '/api/events/' + id;
+    const auth = { username: bru.getEnvVar('username'), password: bru.getEnvVar('password') };
+    for (let i = 0; i < 30; i++) {
+      try {
+        const r = await axios.get(url, { auth });
+        if (['SUCCEEDED', 'FAILED', 'STOPPED'].includes(r.data.processing_state)) {
+          break;
+        }
+      } catch (e) {
+        // event not indexed yet, keep polling
+      }
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+  }
+}

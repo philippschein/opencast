@@ -11,4 +11,6 @@ docs {
   # /org
   
   Only reads the organizations as JSON and XML. New read requests go before `get_org_invalid`.
+  
+  Known bug: `get_org_invalid` fails, because Opencast returns 204 No Content instead of 404 for an unknown organization.
 }

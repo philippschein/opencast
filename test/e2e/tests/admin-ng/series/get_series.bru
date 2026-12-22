@@ -1,11 +1,11 @@
 meta {
   name: get_series
   type: http
-  seq: 1
+  seq: 3
 }
 
 get {
-  url: {{baseUrl}}/admin-ng/series/series.json?limit=1
+  url: {{baseUrl}}/admin-ng/series/series.json?filter=textFilter:{{adminNgSeriesTitle}}&sort=title:ASC&limit=1
   body: none
   auth: inherit
 }
@@ -28,27 +28,24 @@ tests {
     }
   });
 
+  test("The list should contain the series of this folder", function() {
+    expect(res.getBody().results[0].id).to.equal(bru.getVar("adminNgSeriesId"));
+  });
+
   test("Response should have the complete structure", function() {
     checkJson(res.getBody(), {
-      results: listOf({
+      results: [{
         id: "string",
         title: "string",
         organizers: ["string"],
         contributors: listOf("string"),
         createdBy: "string",
         creation_date: "string"
-      }),
+      }],
       count: "integer",
       total: "integer",
       offset: "integer",
       limit: "integer"
     });
   });
-}
-
-script:post-response {
-  const body = res.getBody();
-  if (body && Array.isArray(body.results) && body.results.length > 0) {
-    bru.setVar('adminNgSeriesId', body.results[0].id);
-  }
 }
