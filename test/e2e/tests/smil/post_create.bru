@@ -1,0 +1,43 @@
+meta {
+  name: post_create
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/smil/create
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  mediaPackage: <mediapackage xmlns="http://mediapackage.opencastproject.org" id="00000000-0000-0000-0000-000000000000"></mediapackage>
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("SMIL create should return a smil-response document", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include('smil-response');
+    expect(body).to.include('<smil');
+  });
+}
+
+script:post-response {
+  const body = res.getBody();
+  const smilMatch = typeof body === 'string' ? body.match(/<smil [\s\S]*?<\/smil>/) : null;
+  if (smilMatch) {
+    // the smil element inherits the default namespace from the response
+    // wrapper, so it must be re-declared for standalone use
+    let smil = smilMatch[0];
+    if (!smil.includes('xmlns=')) {
+      smil = smil.replace('<smil ', '<smil xmlns="http://www.w3.org/ns/SMIL" ');
+    }
+    bru.setVar('smilDocument', smil);
+  }
+}

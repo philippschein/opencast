@@ -1,0 +1,27 @@
+meta {
+  name: get_rebuild_states
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/index/rebuild/states.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Index rebuild states should list services with states", function() {
+    const body = res.getBody();
+    expect(body.services).to.be.an('object');
+    const list = body.services.service;
+    const first = Array.isArray(list) ? list[0] : list;
+    expect(first.state).to.be.a('string');
+    expect(first.type).to.be.a('string');
+  });
+}

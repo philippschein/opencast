@@ -1,0 +1,28 @@
+meta {
+  name: get_groups_json
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/groups/groups.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Groups JSON should have the wrapped groups.group structure", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.groups).to.be.an('object');
+    const list = body.groups.group;
+    const first = Array.isArray(list) ? list[0] : list;
+    expect(first.id).to.be.a('string');
+    expect(first.name).to.be.a('string');
+  });
+}

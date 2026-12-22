@@ -1,0 +1,27 @@
+meta {
+  name: get_roles_json
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/roles/roles.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Roles JSON should have wrapped roles.role structure", function() {
+    const body = res.getBody();
+    expect(body.roles).to.be.an('object');
+    const list = body.roles.role;
+    const first = Array.isArray(list) ? list[0] : list;
+    expect(first.name).to.be.a('string');
+    expect(first['organization-id']).to.be.a('string');
+  });
+}

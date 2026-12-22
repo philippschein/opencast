@@ -1,0 +1,24 @@
+meta {
+  name: get_definitions_xml
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/workflow/definitions.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("Workflow definitions XML should contain definition elements", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include('definition');
+  });
+}

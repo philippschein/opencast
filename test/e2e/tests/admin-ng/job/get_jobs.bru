@@ -1,0 +1,25 @@
+meta {
+  name: get_jobs
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/job/jobs.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Jobs response should have results and counters", function() {
+    const body = res.getBody();
+    expect(body.results).to.be.an('array');
+    expect(body.count).to.be.a('number');
+    expect(body.total).to.be.a('number');
+  });
+}

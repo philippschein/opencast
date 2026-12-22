@@ -1,0 +1,28 @@
+meta {
+  name: get_services_json
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/services/services.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Services JSON should have wrapped services.service structure", function() {
+    const body = res.getBody();
+    expect(body.services).to.be.an('object');
+    const list = body.services.service;
+    const first = Array.isArray(list) ? list[0] : list;
+    expect(first.type).to.be.a('string');
+    expect(first.host).to.be.a('string');
+    expect(first.path).to.be.a('string');
+  });
+}

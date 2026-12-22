@@ -1,0 +1,24 @@
+meta {
+  name: get_definition_by_id_json
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/workflow/definition/noop.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Workflow definition by ID should be the noop definition", function() {
+    const body = res.getBody();
+    expect(body.definition).to.be.an('object');
+    expect(body.definition.id).to.equal('noop');
+  });
+}

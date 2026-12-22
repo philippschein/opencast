@@ -1,0 +1,15 @@
+meta {
+  name: delete_playlist_xml
+  type: http
+  seq: 14
+}
+
+delete {
+  url: {{baseUrl}}/playlists/{{playlistId_xml}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

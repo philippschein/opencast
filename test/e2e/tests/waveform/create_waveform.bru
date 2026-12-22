@@ -1,0 +1,38 @@
+meta {
+  name: create_waveform
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/waveform/create
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  track: {{trackXml_A}}
+  pixelsPerMinute: 200
+  minWidth: 120
+  maxWidth: 2000
+  height: 60
+  color: #000000
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("Create Waveform should return job or attachment XML", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.match(/<(ns\d+:)?(job|attachment)/);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

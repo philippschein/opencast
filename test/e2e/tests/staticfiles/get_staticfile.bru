@@ -1,0 +1,23 @@
+meta {
+  name: get_staticfile
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/staticfiles/{{staticFileUuid}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Static file content should match the uploaded catalog", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include("dublincore");
+  });
+}

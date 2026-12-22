@@ -1,0 +1,21 @@
+meta {
+  name: get_md5_json
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/user-utils/users/md5.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

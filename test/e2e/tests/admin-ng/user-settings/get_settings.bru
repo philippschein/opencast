@@ -1,0 +1,25 @@
+meta {
+  name: get_settings
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/user-settings/settings.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("User settings response should have results and counters", function() {
+    const body = res.getBody();
+    expect(body.results).to.be.an('array');
+    expect(body.total).to.be.a('number');
+    expect(body.limit).to.be.a('number');
+  });
+}

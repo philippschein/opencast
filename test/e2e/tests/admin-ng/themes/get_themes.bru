@@ -1,0 +1,24 @@
+meta {
+  name: get_themes
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/themes/themes.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Themes list should contain the created theme", function() {
+    const body = res.getBody();
+    expect(body.results).to.be.an('array');
+    expect(body.results.some(t => t.name === 'bruno-test-theme')).to.be.true;
+  });
+}

@@ -1,0 +1,41 @@
+meta {
+  name: create_playlist_json
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/playlists/new.json
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  playlist: {"title":"bruno-test","description":"This is a playlist for testing purposes","creator":"Bruno","entries":[{"contentId":"ID-about-opencast","type":"EVENT"},{"contentId":"ID-3d-print","type":"EVENT"}],"accessControlEntries":[{"allow":true,"role":"ROLE_USER_BOB","action":"read"}]}
+}
+
+assert {
+  res.status: eq 201
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Playlist is successfully created", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.playlist).to.be.an('object');
+    expect(body.playlist.title).to.equal("bruno-test");
+  });
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.playlist) {
+    bru.setVar("playlistId_json", body.playlist.id);
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -1,0 +1,28 @@
+meta {
+  name: update_playlist_xml
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{baseUrl}}/playlists/{{playlistId_xml}}.xml
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  playlist: <playlist xmlns="http://playlist.opencastproject.org" id="{{playlistId_xml}}"><title>Updated XML Playlist</title><description>XML description updated</description><creator>Opencast</creator><entries><contentId>ID-about-opencast</contentId><type>EVENT</type></entries></playlist>
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("Playlist is successfully updated via XML", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include("<title>Updated XML Playlist</title>");
+  });
+}

@@ -1,0 +1,37 @@
+meta {
+  name: post_setting
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/user-settings/setting
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  key: bruno.test.setting
+  value: created-by-bruno
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Created setting should echo key and value", function() {
+    const body = res.getBody();
+    expect(body.id).to.be.a('number');
+    expect(body.key).to.equal('bruno.test.setting');
+    expect(body.value).to.equal('created-by-bruno');
+  });
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.id) {
+    bru.setVar('adminNgSettingId', body.id);
+  }
+}

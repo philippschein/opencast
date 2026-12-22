@@ -1,0 +1,25 @@
+meta {
+  name: get_summary
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/adopter/summary
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Adopter summary should include general and statistics data", function() {
+    const body = res.getBody();
+    expect(body.general).to.be.an('object');
+    expect(body.statistics).to.be.an('object');
+    expect(body.statistics.job_count).to.be.a('number');
+  });
+}

@@ -1,0 +1,26 @@
+meta {
+  name: create_preview_bad_image_count
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/timelinepreviews/create
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  track: {{trackXml_A}}
+  imageCount: abc
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("Non-integer imageCount parameter should return 400 Bad Request", function() {
+    expect(res.status).to.equal(400);
+  });
+}

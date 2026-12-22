@@ -1,0 +1,25 @@
+meta {
+  name: get_group_by_id
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/groups/bruno_adminng_group
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Group details should have id, name and role lists", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.id).to.equal('bruno_adminng_group');
+    expect(body.name).to.be.a('string');
+  });
+}

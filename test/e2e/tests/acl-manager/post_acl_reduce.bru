@@ -1,0 +1,31 @@
+meta {
+  name: post_acl_reduce
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/acl-manager/acl/reduce
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  acl: {"acl":{"ace":[{"allow":true,"role":"ROLE_USER","action":"read"},{"allow":true,"role":"ROLE_STUDENT","action":"write"}]}}
+  action: write
+  role: ROLE_STUDENT
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Reduced ACL should no longer contain the removed entry", function() {
+    const body = res.getBody();
+    const aces = Array.isArray(body.ace) ? body.ace : [body.ace];
+    expect(aces.length).to.equal(1);
+    expect(aces[0].role).to.equal('ROLE_USER');
+  });
+}

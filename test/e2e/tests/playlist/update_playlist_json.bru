@@ -1,0 +1,29 @@
+meta {
+  name: update_playlist_json
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/playlists/{{playlistId_json}}.json
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  playlist: {"id":"{{playlistId_json}}","title":"Updated Playlist JSON Title","description":"This is an updated playlist","creator":"Opencast","entries":[{"contentId":"ID-about-opencast","type":"EVENT"},{"contentId":"ID-3d-print","type":"EVENT"}]}
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Playlist is successfully updated via JSON", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.playlist).to.be.an('object');
+    expect(body.playlist.title).to.equal("Updated Playlist JSON Title");
+  });
+}

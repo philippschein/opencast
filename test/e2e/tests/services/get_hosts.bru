@@ -1,0 +1,25 @@
+meta {
+  name: get_hosts
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/services/hosts.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Hosts JSON should contain host registration", function() {
+    const body = res.getBody();
+    expect(body.hosts).to.be.an('object');
+    const host = Array.isArray(body.hosts.host) ? body.hosts.host[0] : body.hosts.host;
+    expect(host.base_url).to.be.a('string');
+  });
+}

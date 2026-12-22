@@ -1,0 +1,22 @@
+meta {
+  name: get_stats
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/tobira/stats
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Tobira stats should be an object", function() {
+    expect(res.getBody()).to.be.an('object');
+  });
+}

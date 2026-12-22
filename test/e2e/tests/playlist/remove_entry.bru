@@ -1,0 +1,32 @@
+meta {
+  name: remove_entry
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/playlists/{{playlistId_json}}/entries/{{playlist_entry_id}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Entry is successfully removed from playlist", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.playlist).to.be.an('object');
+    
+    const getArray = (val) => {
+      if (val === undefined || val === null) return [];
+      return Array.isArray(val) ? val : [val];
+    };
+    const entries = getArray(body.playlist.entries);
+    const deletedEntry = entries.find(e => e.id === bru.getVar("playlist_entry_id"));
+    expect(deletedEntry).to.be.undefined;
+  });
+}

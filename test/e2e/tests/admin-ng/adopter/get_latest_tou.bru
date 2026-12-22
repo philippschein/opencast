@@ -1,0 +1,22 @@
+meta {
+  name: get_latest_tou
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/adopter/latestToU
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Latest terms of use version should be a non-empty string", function() {
+    const body = res.getBody();
+    expect(String(body).length).to.be.greaterThan(0);
+  });
+}

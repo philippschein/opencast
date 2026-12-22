@@ -1,0 +1,26 @@
+meta {
+  name: post_youtube_invalid
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/youtube
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  mediapackage: <mediapackage xmlns="http://mediapackage.opencastproject.org" id="00000000-0000-0000-0000-000000000000"/>
+  elementId: track-1
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("Publishing a mediapackage without the referenced element should be rejected", function() {
+    expect(res.status).to.equal(400);
+  });
+}

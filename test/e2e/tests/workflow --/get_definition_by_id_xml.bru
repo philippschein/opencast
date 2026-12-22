@@ -1,0 +1,22 @@
+meta {
+  name: get_definition_by_id_xml
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/workflow/definition/noop.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("Workflow definition XML should contain the noop id", function() {
+    expect(res.getBody()).to.include('noop');
+  });
+}

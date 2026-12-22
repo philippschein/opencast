@@ -1,0 +1,27 @@
+meta {
+  name: put_setting
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/admin-ng/user-settings/setting/{{adminNgSettingId}}
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  key: bruno.test.setting
+  value: edited-by-bruno
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Updated setting should carry the new value", function() {
+    const body = res.getBody();
+    expect(body.value).to.equal('edited-by-bruno');
+  });
+}

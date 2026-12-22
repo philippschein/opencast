@@ -1,0 +1,26 @@
+meta {
+  name: get_series_acl_json
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/series/{{internalSeriesId}}/acl.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Series ACL request should succeed", function() {
+    // Series without an attached ACL answer 200 with an empty body,
+    // otherwise a JSON ACL object is returned.
+    const body = res.getBody();
+    if (body !== '' && body !== null && body !== undefined) {
+      expect(body).to.be.an('object');
+    }
+  });
+}

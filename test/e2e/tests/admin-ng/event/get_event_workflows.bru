@@ -1,0 +1,22 @@
+meta {
+  name: get_event_workflows
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/workflows.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Event workflows response should be an object", function() {
+    expect(res.getBody()).to.be.an('object');
+  });
+}

@@ -1,0 +1,15 @@
+meta {
+  name: delete_agent
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/admin-ng/capture-agents/bruno-adminng-agent
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

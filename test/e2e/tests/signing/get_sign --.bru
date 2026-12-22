@@ -1,0 +1,23 @@
+meta {
+  name: get_sign //
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/signing/sign?url={{baseUrl}}/
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("Signing an unsignable URL should be rejected gracefully", function() {
+    // Currently fails: the endpoint throws a NullPointerException (500) when
+    // no signing provider accepts the URL, instead of returning 400.
+    expect(res.status).to.equal(400);
+  });
+}

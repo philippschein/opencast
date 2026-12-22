@@ -1,0 +1,19 @@
+meta {
+  name: put_playlist_invalid
+  type: http
+  seq: 17
+}
+
+put {
+  url: {{baseUrl}}/playlists/nonexistent_playlist_123.json
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  playlist: {"id":"nonexistent_playlist_123","title":"Failed Update"}
+}
+
+assert {
+  res.status: eq 404
+}

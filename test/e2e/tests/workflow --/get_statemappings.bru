@@ -1,0 +1,22 @@
+meta {
+  name: get_statemappings
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/workflow/statemappings.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Workflow state mappings should be an object", function() {
+    expect(res.getBody()).to.be.an('object');
+  });
+}

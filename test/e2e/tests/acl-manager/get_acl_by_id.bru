@@ -1,0 +1,31 @@
+meta {
+  name: get_acl_by_id
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/acl-manager/acl/{{aclManagerId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("ACL by ID should have correct structure", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.id).to.be.a('number');
+    expect(body.name).to.be.a('string');
+    expect(body.acl.ace).to.be.an('array');
+    body.acl.ace.forEach(function(ace) {
+      expect(ace.allow).to.be.a('boolean');
+      expect(ace.role).to.be.a('string');
+      expect(ace.action).to.be.a('string');
+    });
+  });
+}

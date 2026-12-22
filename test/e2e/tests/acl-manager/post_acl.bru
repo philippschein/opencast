@@ -1,0 +1,39 @@
+meta {
+  name: post_acl
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/acl-manager/acl
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  name: bruno-acl-manager-test
+  acl: {"acl":{"ace":[{"allow":true,"role":"ROLE_USER","action":"read"}]}}
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Created ACL should have correct structure", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.id).to.be.a('number');
+    expect(body.name).to.equal('bruno-acl-manager-test');
+    expect(body.acl).to.be.an('object');
+    expect(body.acl.ace).to.be.an('array');
+  });
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.id) {
+    bru.setVar('aclManagerId', body.id);
+  }
+}

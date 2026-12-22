@@ -1,0 +1,21 @@
+meta {
+  name: get_count
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/workflow/count
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Workflow count should be a number", function() {
+    expect(isNaN(Number(res.getBody()))).to.be.false;
+  });
+}

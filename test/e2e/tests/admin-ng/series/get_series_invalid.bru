@@ -1,0 +1,15 @@
+meta {
+  name: get_series_invalid
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/series/non-existent-series-xyz/metadata.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

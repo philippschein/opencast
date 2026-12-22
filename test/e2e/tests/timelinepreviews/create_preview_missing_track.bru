@@ -1,0 +1,25 @@
+meta {
+  name: create_preview_missing_track
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/timelinepreviews/create
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  imageCount: 5
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("Missing track parameter should return 400 Bad Request", function() {
+    expect(res.status).to.equal(400);
+  });
+}

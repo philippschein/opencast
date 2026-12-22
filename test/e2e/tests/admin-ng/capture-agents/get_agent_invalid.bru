@@ -1,0 +1,15 @@
+meta {
+  name: get_agent_invalid
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/capture-agents/non-existent-agent-xyz
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

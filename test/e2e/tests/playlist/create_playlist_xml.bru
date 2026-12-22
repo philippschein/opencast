@@ -1,0 +1,36 @@
+meta {
+  name: create_playlist_xml
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/playlists/new.xml
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  playlist: <playlist xmlns="http://playlist.opencastproject.org"><title>Opencast XML Playlist</title><description>XML description</description><creator>Opencast</creator><entries><contentId>ID-about-opencast</contentId><type>EVENT</type></entries></playlist>
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+script:post-response {
+  const body = res.getBody();
+  const idMatch = body.match(/id="([^"]+)"/);
+  if (idMatch) {
+    bru.setVar("playlistId_xml", idMatch[1]);
+  }
+}
+
+tests {
+  test("XML Playlist is successfully created", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include("<ns3:playlist");
+  });
+}

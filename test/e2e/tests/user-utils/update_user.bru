@@ -1,0 +1,25 @@
+meta {
+  name: update_user
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/user-utils/bruno-test.json
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  password: 123
+  role: ["ROLE_ADMIN"]
+}
+
+assert {
+  res.status: eq 200
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

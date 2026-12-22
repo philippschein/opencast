@@ -1,0 +1,29 @@
+meta {
+  name: get_acls
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/acl/acls.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("ACL list should have results with ACL structure", function() {
+    const body = res.getBody();
+    expect(body.results).to.be.an('array');
+    if (body.results.length > 0) {
+      const acl = body.results[0];
+      expect(acl.id).to.be.a('number');
+      expect(acl.name).to.be.a('string');
+      expect(acl.acl.ace).to.be.an('array');
+    }
+  });
+}

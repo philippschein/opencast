@@ -1,0 +1,25 @@
+meta {
+  name: get_agent_by_name
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/capture-agents/bruno-adminng-agent
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Capture agent details should have a name and status", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.Name).to.equal('bruno-adminng-agent');
+    expect(body.Status).to.be.a('string');
+  });
+}

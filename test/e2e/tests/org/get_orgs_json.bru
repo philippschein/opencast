@@ -1,0 +1,29 @@
+meta {
+  name: get_orgs_json
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/org/all.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Organizations JSON should have wrapped structure", function() {
+    const body = res.getBody();
+    expect(body.organizations).to.be.an('object');
+    const org = Array.isArray(body.organizations.organization)
+      ? body.organizations.organization[0] : body.organizations.organization;
+    expect(org.id).to.be.a('string');
+    expect(org.name).to.be.a('string');
+    expect(org.adminRole).to.be.a('string');
+    expect(org.anonymousRole).to.be.a('string');
+  });
+}

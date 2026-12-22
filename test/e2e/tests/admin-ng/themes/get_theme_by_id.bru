@@ -1,0 +1,25 @@
+meta {
+  name: get_theme_by_id
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/themes/{{adminNgThemeId}}.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Theme by ID should have correct structure", function() {
+    const body = res.getBody();
+    expect(body.id).to.be.a('number');
+    expect(body.name).to.be.a('string');
+    expect(body.creationDate).to.be.a('string');
+  });
+}

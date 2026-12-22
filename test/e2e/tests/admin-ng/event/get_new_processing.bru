@@ -1,0 +1,24 @@
+meta {
+  name: get_new_processing
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/new/processing
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("New event processing should list workflows", function() {
+    const body = res.getBody();
+    expect(body.workflows).to.be.an('array');
+    expect(body.workflows[0].id).to.be.a('string');
+  });
+}

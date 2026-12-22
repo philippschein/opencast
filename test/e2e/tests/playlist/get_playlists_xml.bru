@@ -1,0 +1,24 @@
+meta {
+  name: get_playlists_xml
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/playlists/playlists.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("Playlists XML list structure is correct", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include("<ns1:playlists");
+  });
+}

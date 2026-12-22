@@ -1,0 +1,26 @@
+meta {
+  name: get_job_by_id
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/services/job/{{serviceJobId}}.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Job by ID should have correct structure", function() {
+    const body = res.getBody();
+    expect(body.job).to.be.an('object');
+    expect(body.job.id).to.be.a('number');
+    expect(body.job.type).to.equal('org.opencastproject.nop');
+    expect(body.job.status).to.be.a('string');
+  });
+}

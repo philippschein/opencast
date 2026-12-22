@@ -1,0 +1,15 @@
+meta {
+  name: get_user_invalid
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/users/non-existent-user-xyz.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

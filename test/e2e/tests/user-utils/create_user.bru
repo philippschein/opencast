@@ -1,0 +1,25 @@
+meta {
+  name: create_user
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/user-utils/
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  username: bruno-test
+  password: 123
+}
+
+assert {
+  res.status: eq 201
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -1,0 +1,30 @@
+meta {
+  name: put_acl
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/acl-manager/acl/{{aclManagerId}}
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  name: bruno-acl-manager-test-edited
+  acl: {"acl":{"ace":[{"allow":true,"role":"ROLE_USER","action":"read"},{"allow":true,"role":"ROLE_ADMIN","action":"write"}]}}
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Updated ACL should carry the new name and entries", function() {
+    const body = res.getBody();
+    expect(body.name).to.equal('bruno-acl-manager-test-edited');
+    expect(body.acl.ace).to.be.an('array');
+    expect(body.acl.ace.length).to.equal(2);
+  });
+}

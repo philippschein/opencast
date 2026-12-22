@@ -1,0 +1,25 @@
+meta {
+  name: get_harvest
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/tobira/harvest?since=0&preferredAmount=2
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Tobira harvest should return items and pagination info", function() {
+    const body = res.getBody();
+    expect(body.includesItemsUntil).to.be.a('number');
+    expect(body.hasMore).to.be.a('boolean');
+    expect(body.items).to.be.an('array');
+  });
+}

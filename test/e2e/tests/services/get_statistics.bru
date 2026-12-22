@@ -1,0 +1,23 @@
+meta {
+  name: get_statistics
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/services/statistics.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Statistics JSON should list service statistics", function() {
+    const body = res.getBody();
+    expect(body.statistics).to.be.an('object');
+  });
+}

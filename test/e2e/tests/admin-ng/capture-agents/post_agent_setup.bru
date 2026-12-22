@@ -1,0 +1,19 @@
+meta {
+  name: post_agent_setup
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/capture-admin/agents/bruno-adminng-agent
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  state: idle
+}
+
+assert {
+  res.status: eq 200
+}

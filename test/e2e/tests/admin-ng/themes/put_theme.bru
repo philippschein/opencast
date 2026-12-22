@@ -1,0 +1,27 @@
+meta {
+  name: put_theme
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/admin-ng/themes/{{adminNgThemeId}}
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  name: bruno-test-theme-edited
+  description: Edited by the Bruno test suite
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Updated theme should carry the new name", function() {
+    const body = res.getBody();
+    expect(body.name).to.equal('bruno-test-theme-edited');
+  });
+}

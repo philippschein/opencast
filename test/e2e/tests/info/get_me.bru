@@ -1,0 +1,28 @@
+meta {
+  name: get_me
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/info/me.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Current user info should have correct structure", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.user).to.be.an('object');
+    expect(body.user.username).to.equal('admin');
+    expect(body.org).to.be.an('object');
+    expect(body.org.id).to.be.a('string');
+    expect(body.roles).to.be.an('array');
+  });
+}

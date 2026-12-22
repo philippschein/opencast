@@ -1,0 +1,25 @@
+meta {
+  name: get_orgs_xml
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/org/all.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("Organizations XML should contain organization elements", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include('<organizations');
+    expect(body).to.include('mh_default_org');
+  });
+}

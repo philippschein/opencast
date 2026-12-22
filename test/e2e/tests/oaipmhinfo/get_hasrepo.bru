@@ -1,0 +1,21 @@
+meta {
+  name: get_hasrepo
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/oaipmhinfo/hasrepo/default
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Default OAI-PMH repository should exist", function() {
+    expect(String(res.getBody())).to.equal('true');
+  });
+}

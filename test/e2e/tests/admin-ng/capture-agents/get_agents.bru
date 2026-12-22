@@ -1,0 +1,26 @@
+meta {
+  name: get_agents
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/capture-agents/agents.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Capture agents list should include the test agent", function() {
+    const body = res.getBody();
+    expect(body.results).to.be.an('array');
+    const agent = body.results.find(a => a.Name === 'bruno-adminng-agent');
+    expect(agent).to.exist;
+    expect(agent.Status).to.be.a('string');
+  });
+}

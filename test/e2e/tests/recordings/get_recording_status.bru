@@ -1,0 +1,22 @@
+meta {
+  name: get_recording_status
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/recordings/recordingStatus
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Recording status should be an array", function() {
+    expect(res.getBody()).to.be.an('array');
+  });
+}

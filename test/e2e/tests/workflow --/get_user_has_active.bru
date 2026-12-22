@@ -1,0 +1,21 @@
+meta {
+  name: get_user_has_active
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/workflow/user/admin/hasActiveWorkflows
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("hasActiveWorkflows for a user should return a boolean", function() {
+    expect(['true', 'false']).to.include(String(res.getBody()));
+  });
+}

@@ -1,0 +1,15 @@
+meta {
+  name: remove_entry_invalid
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/playlists/nonexistent_playlist_123/entries/123
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

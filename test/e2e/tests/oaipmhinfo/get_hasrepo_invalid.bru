@@ -1,0 +1,21 @@
+meta {
+  name: get_hasrepo_invalid
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/oaipmhinfo/hasrepo/non-existent-repo
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Unknown OAI-PMH repository should report false", function() {
+    expect(String(res.getBody())).to.equal('false');
+  });
+}

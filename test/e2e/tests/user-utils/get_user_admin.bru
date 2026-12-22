@@ -1,0 +1,31 @@
+meta {
+  name: get_user_admin
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/user-utils/admin.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Users list response should have correct structure", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.user).to.be.an('object');
+    expect(body.user).to.exist;
+    expect(body.user.name).to.be.a('string');
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

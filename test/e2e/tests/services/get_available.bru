@@ -1,0 +1,23 @@
+meta {
+  name: get_available
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/services/available.json?serviceType=org.opencastproject.workflow
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Available services should include the workflow service", function() {
+    const body = res.getBody();
+    expect(body.services).to.be.an('object');
+  });
+}

@@ -1,0 +1,22 @@
+meta {
+  name: get_event_access
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/access.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Event access info should be an object", function() {
+    expect(res.getBody()).to.be.an('object');
+  });
+}

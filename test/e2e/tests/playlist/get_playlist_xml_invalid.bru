@@ -1,0 +1,15 @@
+meta {
+  name: get_playlist_xml_invalid
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/playlists/nonexistent_playlist_123.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

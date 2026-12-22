@@ -1,0 +1,15 @@
+meta {
+  name: get_collection_file_invalid
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/files/collection/bruno-test/no-such-file.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

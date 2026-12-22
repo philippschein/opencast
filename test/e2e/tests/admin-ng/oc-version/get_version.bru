@@ -1,0 +1,22 @@
+meta {
+  name: get_version
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/oc-version/version.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Latest Opencast version should be a string", function() {
+    expect(res.getBody()).to.be.a('string');
+  });
+}

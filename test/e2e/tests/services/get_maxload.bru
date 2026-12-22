@@ -1,0 +1,22 @@
+meta {
+  name: get_maxload
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/services/maxload
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("Max load should be a load XML document", function() {
+    expect(res.getBody()).to.include('load');
+  });
+}

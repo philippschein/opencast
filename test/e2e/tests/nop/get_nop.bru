@@ -1,0 +1,26 @@
+meta {
+  name: get_nop
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/nop/nop
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Nop should create an empty job", function() {
+    const body = res.getBody();
+    expect(body.job).to.be.an('object');
+    expect(body.job.id).to.be.a('number');
+    expect(body.job.type).to.equal('org.opencastproject.nop');
+    expect(body.job.status).to.be.a('string');
+  });
+}

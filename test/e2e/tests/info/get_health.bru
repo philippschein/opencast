@@ -1,0 +1,25 @@
+meta {
+  name: get_health
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/info/health
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Health check should report status and checks", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.status).to.be.a('string');
+    expect(body.checks).to.be.an('object');
+  });
+}

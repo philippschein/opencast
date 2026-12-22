@@ -1,0 +1,22 @@
+meta {
+  name: get_event_publications
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/publications.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Event publications response should be an object", function() {
+    expect(res.getBody()).to.be.an('object');
+  });
+}

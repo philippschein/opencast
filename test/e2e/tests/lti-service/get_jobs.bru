@@ -1,0 +1,22 @@
+meta {
+  name: get_jobs
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/lti-service/jobs?seriesId=s00001
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("LTI jobs response should be an array", function() {
+    expect(res.getBody()).to.be.an('array');
+  });
+}

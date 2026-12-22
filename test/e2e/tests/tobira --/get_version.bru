@@ -1,0 +1,24 @@
+meta {
+  name: get_version
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/tobira/version
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Tobira module version should be reported", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.version).to.be.a('string');
+  });
+}

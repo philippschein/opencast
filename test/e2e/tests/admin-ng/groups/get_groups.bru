@@ -1,0 +1,27 @@
+meta {
+  name: get_groups
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/groups/groups.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Groups list should have results with group structure", function() {
+    const body = res.getBody();
+    expect(body.results).to.be.an('array');
+    if (body.results.length > 0) {
+      expect(body.results[0].id).to.be.a('string');
+      expect(body.results[0].name).to.be.a('string');
+    }
+  });
+}

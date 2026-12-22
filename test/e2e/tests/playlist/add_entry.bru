@@ -1,0 +1,41 @@
+meta {
+  name: add_entry
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/playlists/{{playlistId_json}}/entries/new
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  contentId: ID-3d-print
+  type: EVENT
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.playlist && body.playlist.entries) {
+    const entries = Array.isArray(body.playlist.entries) ? body.playlist.entries : [body.playlist.entries];
+    const newEntry = entries.find(e => e.contentId === "ID-3d-print");
+    if (newEntry) {
+      bru.setVar("playlist_entry_id", newEntry.id);
+    }
+  }
+}
+
+tests {
+  test("Entry is successfully added to playlist", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.playlist).to.be.an('object');
+    expect(body.playlist.entries).to.not.be.undefined;
+  });
+}

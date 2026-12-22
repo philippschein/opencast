@@ -1,0 +1,26 @@
+meta {
+  name: get_bundles_version
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/sysinfo/bundles/version
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Version structure is correct", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.version).to.be.a('string');
+    expect(body.consistent).to.be.a('boolean');
+    expect(body.buildNumber).to.be.a('string');
+  });
+}

@@ -1,0 +1,20 @@
+meta {
+  name: add_entry_invalid
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/playlists/nonexistent_playlist_123/entries/new
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  contentId: ID-about-opencast
+  type: EVENT
+}
+
+assert {
+  res.status: eq 404
+}

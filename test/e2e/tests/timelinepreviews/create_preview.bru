@@ -1,0 +1,34 @@
+meta {
+  name: create_preview
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/timelinepreviews/create
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  track: {{trackXml_A}}
+  imageCount: 5
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("Timeline preview job should be created successfully", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.match(/<(ns\d+:)?job/);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

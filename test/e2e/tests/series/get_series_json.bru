@@ -1,0 +1,23 @@
+meta {
+  name: get_series_json
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/series/{{internalSeriesId}}.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Series by ID should return dublin core metadata", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+  });
+}

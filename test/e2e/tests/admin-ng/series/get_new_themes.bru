@@ -1,0 +1,15 @@
+meta {
+  name: get_new_themes
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/series/new/themes
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

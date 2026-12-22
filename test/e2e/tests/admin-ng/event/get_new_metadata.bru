@@ -1,0 +1,25 @@
+meta {
+  name: get_new_metadata
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/new/metadata
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("New event metadata should be catalog array with fields", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('array');
+    expect(body[0].flavor).to.be.a('string');
+    expect(body[0].fields).to.be.an('array');
+  });
+}

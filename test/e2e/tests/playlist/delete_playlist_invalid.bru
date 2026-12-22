@@ -1,0 +1,15 @@
+meta {
+  name: delete_playlist_invalid
+  type: http
+  seq: 18
+}
+
+delete {
+  url: {{baseUrl}}/playlists/nonexistent_playlist_123
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

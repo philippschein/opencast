@@ -1,0 +1,22 @@
+meta {
+  name: get_series_theme
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/series/{{adminNgSeriesId}}/theme.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Series theme response should be an object", function() {
+    expect(res.getBody()).to.be.an('object');
+  });
+}

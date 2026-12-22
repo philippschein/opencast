@@ -1,0 +1,33 @@
+meta {
+  name: create_nop_job
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/nop/nop
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Nop should create an empty job with a numeric ID", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.job).to.be.an('object');
+    expect(body.job.id).to.be.a('number');
+    expect(body.job.type).to.equal('org.opencastproject.nop');
+  });
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (body && body.job && body.job.id) {
+    bru.setVar('incidentJobId', body.job.id);
+  }
+}

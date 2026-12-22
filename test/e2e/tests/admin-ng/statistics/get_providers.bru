@@ -1,0 +1,24 @@
+meta {
+  name: get_providers
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/statistics/providers.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Statistics providers should be an array", function() {
+    // develop.opencast.org has no statistics backend configured, so the list
+    // is empty; element checks only apply on servers with providers.
+    expect(res.getBody()).to.be.an('array');
+  });
+}

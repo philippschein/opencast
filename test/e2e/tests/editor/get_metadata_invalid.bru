@@ -1,0 +1,15 @@
+meta {
+  name: get_metadata_invalid
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/editor/non-existent-mediapackage-id/metadata.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

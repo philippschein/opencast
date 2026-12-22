@@ -1,0 +1,15 @@
+meta {
+  name: get_profile_invalid
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/composer/ffmpeg/profile/non-existent-profile.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

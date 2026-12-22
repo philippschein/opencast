@@ -1,0 +1,27 @@
+meta {
+  name: get_services
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/services/services.json?limit=5
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Services list should have results with service structure", function() {
+    const body = res.getBody();
+    expect(body.results).to.be.an('array');
+    if (body.results.length > 0) {
+      expect(body.results[0].hostname).to.be.a('string');
+      expect(body.results[0].name).to.be.a('string');
+    }
+  });
+}

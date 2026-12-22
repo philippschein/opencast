@@ -1,0 +1,21 @@
+meta {
+  name: get_accepts
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/signing/accepts?baseUrl={{baseUrl}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Accepts should return a boolean answer", function() {
+    expect(['true', 'false']).to.include(String(res.getBody()));
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: get_groups_xml
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/groups/groups.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("Groups XML should contain group elements", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include("<groups");
+    expect(body).to.include("<group");
+  });
+}

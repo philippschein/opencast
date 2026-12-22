@@ -1,0 +1,22 @@
+meta {
+  name: get_event_count
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/recordings/eventCount
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Event count should be a number", function() {
+    expect(Number(res.getBody())).to.be.a('number');
+    expect(isNaN(Number(res.getBody()))).to.be.false;
+  });
+}

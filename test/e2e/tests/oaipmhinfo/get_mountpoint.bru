@@ -1,0 +1,23 @@
+meta {
+  name: get_mountpoint
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/oaipmhinfo/mountpoint
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("OAI-PMH mountpoint should be a path", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body.startsWith('/')).to.be.true;
+  });
+}

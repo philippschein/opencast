@@ -1,0 +1,23 @@
+meta {
+  name: get_collection_file
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/files/collection/bruno-test/catalog.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("File content should match the uploaded catalog", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include('dublincore');
+  });
+}

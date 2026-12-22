@@ -1,0 +1,15 @@
+meta {
+  name: delete_user
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/admin-ng/users/bruno-adminng-user.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

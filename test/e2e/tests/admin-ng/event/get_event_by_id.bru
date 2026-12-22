@@ -1,0 +1,25 @@
+meta {
+  name: get_event_by_id
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Event details should have an id and title", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.id).to.be.a('string');
+    expect(body.title).to.be.a('string');
+  });
+}

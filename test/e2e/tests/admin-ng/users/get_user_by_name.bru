@@ -1,0 +1,25 @@
+meta {
+  name: get_user_by_name
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/users/bruno-adminng-user.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Created user should be retrievable with correct data", function() {
+    const body = res.getBody();
+    const user = typeof body === 'string' ? JSON.parse(body) : body;
+    expect(user.username).to.equal('bruno-adminng-user');
+    expect(user.name).to.be.a('string');
+    expect(user.roles).to.be.an('array');
+  });
+}

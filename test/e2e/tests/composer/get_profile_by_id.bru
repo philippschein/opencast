@@ -1,0 +1,24 @@
+meta {
+  name: get_profile_by_id
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/composer/ffmpeg/profile/{{composerProfileId}}.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("Encoding profile by ID should contain the requested profile", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include('id="' + bru.getVar('composerProfileId') + '"');
+  });
+}

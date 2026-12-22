@@ -1,0 +1,24 @@
+meta {
+  name: get_org_by_id_xml
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/org/mh_default_org.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("Organization XML should contain the org id", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include('mh_default_org');
+  });
+}

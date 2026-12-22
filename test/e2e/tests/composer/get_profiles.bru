@@ -1,0 +1,33 @@
+meta {
+  name: get_profiles
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/composer/ffmpeg/profiles.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("Encoding profiles list should contain profile elements", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include('profiles');
+    expect(body).to.include('profile');
+  });
+}
+
+script:post-response {
+  const body = res.getBody();
+  const idMatch = typeof body === 'string' ? body.match(/id="([^"]+)"/) : null;
+  if (idMatch) {
+    bru.setVar('composerProfileId', idMatch[1]);
+  }
+}

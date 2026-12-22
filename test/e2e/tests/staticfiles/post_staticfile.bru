@@ -1,0 +1,34 @@
+meta {
+  name: post_staticfile
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/staticfiles
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  BODY: @file(catalog.xml)
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("Uploading a static file should return its UUID", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body.trim()).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  });
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (typeof body === 'string') {
+    bru.setVar('staticFileUuid', body.trim());
+  }
+}

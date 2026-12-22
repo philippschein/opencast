@@ -1,0 +1,20 @@
+meta {
+  name: create_media_package
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/ingest/createMediaPackage
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  const body = res.getBody();
+  const idMatch = body.match(/id="([^"]+)"/);
+  if (idMatch) {
+    bru.setVar("mediaPackage_A", body);
+    bru.setVar("mediaPackageId_A", idMatch[1]);
+  }
+}

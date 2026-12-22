@@ -1,0 +1,26 @@
+meta {
+  name: get_health
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/services/health.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Health JSON should report service counts", function() {
+    const body = res.getBody();
+    expect(body.health).to.be.an('object');
+    expect(body.health.healthy).to.be.a('number');
+    expect(body.health.warning).to.be.a('number');
+    expect(body.health.error).to.be.a('number');
+  });
+}

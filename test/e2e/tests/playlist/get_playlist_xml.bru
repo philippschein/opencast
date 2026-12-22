@@ -1,0 +1,25 @@
+meta {
+  name: get_playlist_xml
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/playlists/{{playlistId_json}}.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("Single playlist XML structure is correct", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include("<ns3:playlist");
+    expect(body).to.include(bru.getVar("playlistId_json"));
+  });
+}

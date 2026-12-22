@@ -1,0 +1,15 @@
+meta {
+  name: delete_group
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/admin-ng/groups/bruno_adminng_group
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}

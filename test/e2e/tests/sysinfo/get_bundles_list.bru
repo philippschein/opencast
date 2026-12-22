@@ -1,0 +1,33 @@
+meta {
+  name: get_bundles_list
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/sysinfo/bundles/list
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Bundles list structure is correct", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.count).to.be.a('number');
+    expect(body.bundleInfos).to.be.an('array');
+    
+    if (body.bundleInfos.length > 0) {
+      const first = body.bundleInfos[0];
+      expect(first.host).to.be.a('string');
+      expect(first.bundleId).to.be.a('number');
+      expect(first.version).to.be.a('string');
+      expect(first.bundleSymbolicName).to.be.a('string');
+    }
+  });
+}

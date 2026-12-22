@@ -1,0 +1,25 @@
+meta {
+  name: get_acl_by_id
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/acl/{{adminNgAclId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("ACL by ID should have correct structure", function() {
+    const body = res.getBody();
+    expect(body.id).to.be.a('number');
+    expect(body.name).to.be.a('string');
+    expect(body.acl.ace).to.be.an('array');
+  });
+}

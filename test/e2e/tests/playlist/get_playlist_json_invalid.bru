@@ -1,0 +1,15 @@
+meta {
+  name: get_playlist_json_invalid
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/playlists/nonexistent_playlist_123.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

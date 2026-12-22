@@ -1,0 +1,25 @@
+meta {
+  name: get_roles
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/acl/roles.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Roles list should be an array of role objects", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('array');
+    expect(body[0].name).to.be.a('string');
+    expect(body[0].organization).to.be.a('string');
+  });
+}

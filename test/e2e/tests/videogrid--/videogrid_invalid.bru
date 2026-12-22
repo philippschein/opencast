@@ -1,0 +1,26 @@
+meta {
+  name: videogrid_invalid
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/videogrid/videogrid
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  command: -i non-existent-track-id -filter_complex null out.mp4
+  tracks: {{vgTrackXml}}
+}
+
+assert {
+  res.status: eq 400
+}
+
+tests {
+  test("Invalid VideoGrid request should return 400 Bad Request", function() {
+    expect(res.status).to.equal(400);
+  });
+}

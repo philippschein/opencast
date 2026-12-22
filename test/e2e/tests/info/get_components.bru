@@ -1,0 +1,27 @@
+meta {
+  name: get_components
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/info/components.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Components should list REST services", function() {
+    const body = res.getBody();
+    expect(body.rest).to.be.an('array');
+    body.rest.slice(0, 5).forEach(function(svc) {
+      expect(svc.path).to.be.a('string');
+      expect(svc.description).to.be.a('string');
+    });
+  });
+}

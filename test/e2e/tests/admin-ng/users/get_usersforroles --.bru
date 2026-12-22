@@ -1,0 +1,23 @@
+meta {
+  name: get_usersforroles //
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/users/usersforroles.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("usersforroles should return a user list", function() {
+    // Currently fails: the endpoint throws an unhandled exception (500)
+    // instead of returning the user list. See api_issues.md.
+    expect(res.status).to.equal(200);
+  });
+}

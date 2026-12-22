@@ -1,0 +1,22 @@
+meta {
+  name: get_event_comments
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/comments
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Event comments should be an array", function() {
+    expect(res.getBody()).to.be.an('array');
+  });
+}

@@ -1,0 +1,24 @@
+meta {
+  name: get_publish_to_streaming
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/distribution/streaming/publishToStreaming
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("publishToStreaming should return a boolean", function() {
+    const body = res.getBody();
+    // Distribute/retract POST endpoints require running jobs on real
+    // mediapackages and are not exercised against the shared develop server.
+    expect(body).to.be.a('boolean');
+  });
+}

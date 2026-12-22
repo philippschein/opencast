@@ -1,0 +1,27 @@
+meta {
+  name: put_acl
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/admin-ng/acl/{{adminNgAclId}}
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  name: bruno-admin-ng-acl-edited
+  acl: {"acl":{"ace":[{"allow":true,"role":"ROLE_USER","action":"read"}]}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Updated ACL should carry the new name", function() {
+    const body = res.getBody();
+    expect(body.name).to.equal('bruno-admin-ng-acl-edited');
+  });
+}

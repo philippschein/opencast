@@ -1,0 +1,15 @@
+meta {
+  name: post_staticfile_persist
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/staticfiles/{{staticFileUuid}}/persist
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

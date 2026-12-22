@@ -1,0 +1,16 @@
+meta {
+  name: get_configuration_panel
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/workflow
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

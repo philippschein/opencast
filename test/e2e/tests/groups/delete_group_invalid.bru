@@ -1,0 +1,15 @@
+meta {
+  name: delete_group_invalid
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/groups/non_existent_group_xyz
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

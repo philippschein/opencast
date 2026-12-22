@@ -1,0 +1,26 @@
+meta {
+  name: get_users
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/users/users.json?limit=3
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Users list should have results with user structure", function() {
+    const body = res.getBody();
+    expect(body.results).to.be.an('array');
+    expect(body.total).to.be.a('number');
+    expect(body.results[0].username).to.be.a('string');
+    expect(body.results[0].roles).to.be.an('array');
+  });
+}

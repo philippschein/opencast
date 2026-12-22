@@ -1,0 +1,23 @@
+meta {
+  name: get_base_uri
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/files/baseUri
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Base URI should point at the files service", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include('/files');
+  });
+}

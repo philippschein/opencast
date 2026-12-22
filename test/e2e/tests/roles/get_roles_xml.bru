@@ -1,0 +1,25 @@
+meta {
+  name: get_roles_xml
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/roles/roles.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("Roles XML should contain role elements", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include('<roles');
+    expect(body).to.include('<role');
+  });
+}

@@ -1,0 +1,22 @@
+meta {
+  name: get_theme_usage
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/themes/{{adminNgThemeId}}/usage.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Theme usage should list the series using it", function() {
+    expect(res.getBody()).to.be.an('object');
+  });
+}

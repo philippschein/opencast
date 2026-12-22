@@ -1,0 +1,24 @@
+meta {
+  name: get_org_by_id_json
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/org/mh_default_org.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Organization by ID should be the default org", function() {
+    const body = res.getBody();
+    expect(body.organization).to.be.an('object');
+    expect(body.organization.id).to.equal('mh_default_org');
+  });
+}

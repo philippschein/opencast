@@ -1,0 +1,34 @@
+meta {
+  name: post_acl_extend
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/acl-manager/acl/extend
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  acl: {"acl":{"ace":[{"allow":true,"role":"ROLE_USER","action":"read"}]}}
+  action: write
+  role: ROLE_STUDENT
+  allow: true
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Extended ACL should contain the added entry", function() {
+    const body = res.getBody();
+    expect(body.ace).to.be.an('array');
+    expect(body.ace.length).to.equal(2);
+    const added = body.ace.find(a => a.role === 'ROLE_STUDENT');
+    expect(added).to.exist;
+    expect(added.action).to.equal('write');
+  });
+}

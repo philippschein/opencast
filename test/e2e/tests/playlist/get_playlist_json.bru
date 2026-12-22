@@ -1,0 +1,39 @@
+meta {
+  name: get_playlist_json
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/playlists/{{playlistId_json}}.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Single playlist JSON structure is correct", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.playlist).to.be.an('object');
+    expect(body.playlist.id).to.equal(bru.getVar("playlistId_json"));
+    
+    const getArray = (val) => {
+      if (val === undefined || val === null) return [];
+      return Array.isArray(val) ? val : [val];
+    };
+    
+    if (body.playlist.entries) {
+      const entries = getArray(body.playlist.entries);
+      entries.forEach(entry => {
+        expect(entry.id).to.be.a('number');
+        expect(entry.contentId).to.be.a('string');
+        expect(entry.type).to.be.a('string');
+      });
+    }
+  });
+}

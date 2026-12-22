@@ -1,0 +1,25 @@
+meta {
+  name: get_handlers
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/workflow/handlers.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Workflow handlers should be an array of operations", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('array');
+    expect(body[0].id).to.be.a('string');
+    expect(body[0].description).to.be.a('string');
+  });
+}

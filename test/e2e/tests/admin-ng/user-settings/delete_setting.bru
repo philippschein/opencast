@@ -1,0 +1,15 @@
+meta {
+  name: delete_setting
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{baseUrl}}/admin-ng/user-settings/setting/{{adminNgSettingId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,39 @@
+meta {
+  name: get_playlists_json
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/playlists/playlists.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Playlists JSON list structure is correct", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    
+    const getArray = (val) => {
+      if (val === undefined || val === null) return [];
+      return Array.isArray(val) ? val : [val];
+    };
+    
+    if (body.playlist) {
+      const list = getArray(body.playlist);
+      list.forEach(item => {
+        const pl = item.playlist || item;
+        expect(pl.id).to.be.a('string');
+        if (pl.title !== undefined) {
+          expect(pl.title).to.be.a('string');
+        }
+      });
+    }
+  });
+}

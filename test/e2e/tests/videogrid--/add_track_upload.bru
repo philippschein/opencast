@@ -1,0 +1,62 @@
+meta {
+  name: add_track_upload
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/ingest/addTrack
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  flavor: presentation/source
+  mediaPackage: {{vgMediaPackage}}
+  BODY: @file(track.mp4)
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains xml
+}
+
+tests {
+  test("Add track by upload should return augmented mediapackage", function() {
+    const body = res.getBody();
+    expect(body).to.be.a('string');
+    expect(body).to.include("<mediapackage");
+    expect(body).to.include("type=\"presentation/source\"");
+    expect(body).to.include("<track");
+    
+    // Extract the track URL
+    const urlMatch = body.match(/<url>([^<]+?\/track\.mp4)<\/url>/);
+    expect(urlMatch).to.not.be.null;
+    
+    // Extract the track element XML
+    const trackMatch = body.match(/<track[\s\S]*?<\/track>/);
+    expect(trackMatch).to.not.be.null;
+  });
+}
+
+script:post-response {
+  const body = res.getBody();
+  const urlMatch = body.match(/<url>([^<]+?\/track\.mp4)<\/url>/);
+  const trackMatch = body.match(/<track[\s\S]*?<\/track>/);
+  const idMatch = body.match(/<track[^>]*id="([^"]+)"/);
+  
+  if (urlMatch && trackMatch) {
+    const trackUrl = urlMatch[1];
+    let trackXml = trackMatch[0];
+    if (!trackXml.includes('xmlns=')) {
+      trackXml = trackXml.replace('<track', '<track xmlns="http://mediapackage.opencastproject.org"');
+    }
+    
+    bru.setVar("vgTrackUrl", trackUrl);
+    bru.setVar("vgTrackXml", trackXml);
+    bru.setVar("vgMediaPackage", body);
+    if (idMatch) {
+      bru.setVar("vgTrackId", idMatch[1]);
+    }
+  }
+}

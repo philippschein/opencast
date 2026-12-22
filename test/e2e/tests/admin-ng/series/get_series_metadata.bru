@@ -1,0 +1,22 @@
+meta {
+  name: get_series_metadata
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/series/{{adminNgSeriesId}}/metadata.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Series metadata should be catalog array", function() {
+    expect(res.getBody()).to.be.an('array');
+  });
+}

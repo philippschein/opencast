@@ -1,0 +1,26 @@
+meta {
+  name: get_definitions_json
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/workflow/definitions.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Workflow definitions JSON should have wrapped structure", function() {
+    const body = res.getBody();
+    expect(body.definitions).to.be.an('object');
+    const list = body.definitions.definition;
+    const first = Array.isArray(list) ? list[0] : list;
+    expect(first.id).to.be.a('string');
+  });
+}

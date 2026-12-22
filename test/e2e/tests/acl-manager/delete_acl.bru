@@ -1,0 +1,15 @@
+meta {
+  name: delete_acl
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/acl-manager/acl/{{aclManagerId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}

@@ -1,0 +1,21 @@
+meta {
+  name: get_is_up_to_date
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/adopter/isUpToDate
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("isUpToDate should return a boolean answer", function() {
+    expect(['true', 'false']).to.include(String(res.getBody()));
+  });
+}

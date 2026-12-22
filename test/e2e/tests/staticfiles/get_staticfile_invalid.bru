@@ -1,0 +1,15 @@
+meta {
+  name: get_staticfile_invalid
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/staticfiles/00000000-0000-0000-0000-000000000000
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

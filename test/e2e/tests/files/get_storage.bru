@@ -1,0 +1,27 @@
+meta {
+  name: get_storage
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/files/storage
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Storage report should have correct types", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('object');
+    expect(body.summary).to.be.a('string');
+    expect(body.usable).to.be.a('number');
+    expect(body.size).to.be.a('number');
+    expect(body.used).to.be.a('number');
+  });
+}

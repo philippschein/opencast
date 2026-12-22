@@ -1,0 +1,35 @@
+meta {
+  name: add_track_upload
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/ingest/addTrack
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  flavor: presentation/source
+  mediaPackage: {{mediaPackage_A}}
+  BODY: @file(track.mp4)
+}
+
+script:post-response {
+  const body = res.getBody();
+  const urlMatch = body.match(/<url>([^<]+?\/track\.mp4)<\/url>/);
+  const trackMatch = body.match(/<track[\s\S]*?<\/track>/);
+  
+  if (urlMatch && trackMatch) {
+    const trackUrl = urlMatch[1];
+    let trackXml = trackMatch[0];
+    if (!trackXml.includes('xmlns=')) {
+      trackXml = trackXml.replace('<track', '<track xmlns="http://mediapackage.opencastproject.org"');
+    }
+    
+    bru.setVar("trackUrl_A", trackUrl);
+    bru.setVar("trackXml_A", trackXml);
+    bru.setVar("mediaPackage_A", body);
+  }
+}

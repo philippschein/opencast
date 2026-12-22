@@ -1,0 +1,15 @@
+meta {
+  name: get_acl_invalid
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/acl-manager/acl/999999999
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

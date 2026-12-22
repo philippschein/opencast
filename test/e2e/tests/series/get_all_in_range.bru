@@ -1,0 +1,34 @@
+meta {
+  name: get_all_in_range
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/series/allInRangeAdministrative.json?from=0&limit=3
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Series range listing should be an array with dublin core", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('array');
+    expect(body.length).to.be.greaterThan(0);
+    expect(body[0].id).to.be.a('string');
+    expect(body[0].organization).to.be.a('string');
+    expect(body[0].dublinCore).to.be.an('object');
+  });
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (Array.isArray(body) && body.length > 0) {
+    bru.setVar('internalSeriesId', body[0].id);
+  }
+}

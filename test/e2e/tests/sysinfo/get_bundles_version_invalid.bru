@@ -1,0 +1,21 @@
+meta {
+  name: get_bundles_version_invalid
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/sysinfo/bundles/version?prefix=nonexistent
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}
+
+tests {
+  test("Version for nonexistent prefix should return 404 Not Found", function() {
+    expect(res.status).to.equal(404);
+  });
+}

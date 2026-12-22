@@ -1,0 +1,21 @@
+meta {
+  name: get_count
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/series/count
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Series count should be a number", function() {
+    expect(isNaN(Number(res.getBody()))).to.be.false;
+  });
+}

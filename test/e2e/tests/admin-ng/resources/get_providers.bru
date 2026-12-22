@@ -1,0 +1,27 @@
+meta {
+  name: get_providers
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/resources/providers.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains json
+}
+
+tests {
+  test("Resource providers should be a list of provider names", function() {
+    const body = res.getBody();
+    expect(body).to.be.an('array');
+    const items = Array.isArray(body[0]) ? body[0] : body;
+    items.forEach(function(item) {
+      expect(item).to.be.a('string');
+    });
+  });
+}
