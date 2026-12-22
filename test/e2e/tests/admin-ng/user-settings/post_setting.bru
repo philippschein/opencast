@@ -11,7 +11,7 @@ post {
 }
 
 body:form-urlencoded {
-  key: bruno.test.setting
+  key: {{adminNgSettingKey}}
   value: created-by-bruno
 }
 
@@ -20,11 +20,16 @@ assert {
   res.headers["content-type"]: contains json
 }
 
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("adminNgSettingKey", "bruno.test.setting." + Math.floor(Math.random() * 10000000));
+}
+
 tests {
   test("Created setting should echo key and value", function() {
     const body = res.getBody();
     expect(body.id).to.be.a('number');
-    expect(body.key).to.equal('bruno.test.setting');
+    expect(body.key).to.equal(bru.getVar("adminNgSettingKey"));
     expect(body.value).to.equal('created-by-bruno');
   });
 }

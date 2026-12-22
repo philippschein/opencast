@@ -11,7 +11,7 @@ post {
 }
 
 body:form-urlencoded {
-  name: bruno internal group
+  name: {{internalGroupName}}
   description: A group created by the Bruno test suite
   roles: ROLE_USER
   users: admin
@@ -19,4 +19,11 @@ body:form-urlencoded {
 
 assert {
   res.status: eq 201
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  const groupName = "bruno internal group " + Math.floor(Math.random() * 10000000);
+  bru.setVar("internalGroupName", groupName);
+  bru.setVar("internalGroupId", groupName.toLowerCase().replace(/\W/g, "_"));
 }

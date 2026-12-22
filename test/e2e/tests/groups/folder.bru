@@ -10,5 +10,5 @@ auth {
 docs {
   # /groups
   
-  The list requests come first. `post_group` creates the group `bruno_internal_group`, `put_group` changes it and `delete_group` deletes it. Requests that need the group go before `delete_group`, requests with invalid input at the end.
+  The list requests come first. `post_group` creates a group with a unique name (`internalGroupId`), `put_group` changes it and `delete_group` deletes it. Requests that need the group go before `delete_group`, requests with invalid input at the end.
 }

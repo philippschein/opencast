@@ -11,7 +11,7 @@ post {
 }
 
 body:form-urlencoded {
-  name: bruno-admin-ng-acl
+  name: {{adminNgAclName}}
   acl: {"acl":{"ace":[{"allow":true,"role":"ROLE_USER","action":"read"}]}}
 }
 
@@ -20,11 +20,16 @@ assert {
   res.headers["content-type"]: contains json
 }
 
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("adminNgAclName", "bruno-admin-ng-acl-" + Math.floor(Math.random() * 10000000));
+}
+
 tests {
   test("Created ACL should have an ID and the given name", function() {
     const body = res.getBody();
     expect(body.id).to.be.a('number');
-    expect(body.name).to.equal('bruno-admin-ng-acl');
+    expect(body.name).to.equal(bru.getVar("adminNgAclName"));
   });
 }
 

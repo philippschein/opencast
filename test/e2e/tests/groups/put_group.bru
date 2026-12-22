@@ -5,13 +5,13 @@ meta {
 }
 
 put {
-  url: {{baseUrl}}/groups/bruno_internal_group
+  url: {{baseUrl}}/groups/{{internalGroupId}}
   body: formUrlEncoded
   auth: inherit
 }
 
 body:form-urlencoded {
-  name: bruno internal group
+  name: {{internalGroupName}}
   description: Edited by the Bruno test suite
   roles: ROLE_USER
   users: admin

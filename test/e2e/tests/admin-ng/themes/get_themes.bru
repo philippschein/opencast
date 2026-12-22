@@ -19,6 +19,6 @@ tests {
   test("Themes list should contain the created theme", function() {
     const body = res.getBody();
     expect(body.results).to.be.an('array');
-    expect(body.results.some(t => t.name === 'bruno-test-theme')).to.be.true;
+    expect(body.results.some(t => t.name === bru.getVar("adminNgThemeName"))).to.be.true;
   });
 }

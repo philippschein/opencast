@@ -11,7 +11,7 @@ post {
 }
 
 body:form-urlencoded {
-  username: bruno-adminng-user
+  username: {{adminNgUsername}}
   password: bruno-secret
   name: Bruno AdminNG User
   email: bruno@example.com
@@ -20,4 +20,9 @@ body:form-urlencoded {
 
 assert {
   res.status: eq 201
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("adminNgUsername", "bruno-adminng-user-" + Math.floor(Math.random() * 10000000));
 }

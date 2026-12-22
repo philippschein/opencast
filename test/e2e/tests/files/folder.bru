@@ -11,4 +11,6 @@ docs {
   # /files
   
   The storage requests come first. `post_file_to_collection` uploads `catalog.xml` into the collection `bruno-test`, the next requests read it, and `delete_collection_file` deletes it. Requests that need the file go before `delete_collection_file`, requests with invalid input at the end.
+  
+  The collection name is fixed on purpose: Opencast cannot delete an empty collection, so a unique name would leave a new empty folder behind on every run.
 }

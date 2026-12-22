@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/admin-ng/capture-agents/bruno-adminng-agent
+  url: {{baseUrl}}/admin-ng/capture-agents/{{adminNgAgentName}}
   body: none
   auth: inherit
 }
@@ -19,7 +19,7 @@ tests {
   test("Capture agent details should have a name and status", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
-    expect(body.Name).to.equal('bruno-adminng-agent');
+    expect(body.Name).to.equal(bru.getVar("adminNgAgentName"));
     expect(body.Status).to.be.a('string');
   });
 }

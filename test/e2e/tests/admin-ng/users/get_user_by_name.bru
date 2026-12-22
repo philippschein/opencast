@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/admin-ng/users/bruno-adminng-user.json
+  url: {{baseUrl}}/admin-ng/users/{{adminNgUsername}}.json
   body: none
   auth: inherit
 }
@@ -18,7 +18,7 @@ tests {
   test("Created user should be retrievable with correct data", function() {
     const body = res.getBody();
     const user = typeof body === 'string' ? JSON.parse(body) : body;
-    expect(user.username).to.equal('bruno-adminng-user');
+    expect(user.username).to.equal(bru.getVar("adminNgUsername"));
     expect(user.name).to.be.a('string');
     expect(user.roles).to.be.an('array');
   });

@@ -11,7 +11,7 @@ put {
 }
 
 body:form-urlencoded {
-  name: bruno-test-theme-edited
+  name: {{adminNgThemeName}}-edited
   description: Edited by the Bruno test suite
 }
 
@@ -22,6 +22,6 @@ assert {
 tests {
   test("Updated theme should carry the new name", function() {
     const body = res.getBody();
-    expect(body.name).to.equal('bruno-test-theme-edited');
+    expect(body.name).to.equal(bru.getVar("adminNgThemeName") + '-edited');
   });
 }

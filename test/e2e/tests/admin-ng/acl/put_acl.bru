@@ -11,7 +11,7 @@ put {
 }
 
 body:form-urlencoded {
-  name: bruno-admin-ng-acl-edited
+  name: {{adminNgAclName}}-edited
   acl: {"acl":{"ace":[{"allow":true,"role":"ROLE_USER","action":"read"}]}}
 }
 
@@ -22,6 +22,6 @@ assert {
 tests {
   test("Updated ACL should carry the new name", function() {
     const body = res.getBody();
-    expect(body.name).to.equal('bruno-admin-ng-acl-edited');
+    expect(body.name).to.equal(bru.getVar("adminNgAclName") + '-edited');
   });
 }

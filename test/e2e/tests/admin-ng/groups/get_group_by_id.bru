@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/admin-ng/groups/bruno_adminng_group
+  url: {{baseUrl}}/admin-ng/groups/{{adminNgGroupId}}
   body: none
   auth: inherit
 }
@@ -19,7 +19,7 @@ tests {
   test("Group details should have id, name and role lists", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
-    expect(body.id).to.equal('bruno_adminng_group');
+    expect(body.id).to.equal(bru.getVar("adminNgGroupId"));
     expect(body.name).to.be.a('string');
   });
 }

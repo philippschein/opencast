@@ -19,7 +19,7 @@ tests {
   test("Capture agents list should include the test agent", function() {
     const body = res.getBody();
     expect(body.results).to.be.an('array');
-    const agent = body.results.find(a => a.Name === 'bruno-adminng-agent');
+    const agent = body.results.find(a => a.Name === bru.getVar("adminNgAgentName"));
     expect(agent).to.exist;
     expect(agent.Status).to.be.a('string');
   });

@@ -11,12 +11,17 @@ post {
 }
 
 body:multipart-form {
-  username: bruno-test
+  username: {{userUtilsUsername}}
   password: 123
 }
 
 assert {
   res.status: eq 201
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("userUtilsUsername", "bruno-test-" + Math.floor(Math.random() * 10000000));
 }
 
 settings {

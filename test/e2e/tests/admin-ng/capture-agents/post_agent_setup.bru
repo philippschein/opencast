@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/capture-admin/agents/bruno-adminng-agent
+  url: {{baseUrl}}/capture-admin/agents/{{adminNgAgentName}}
   body: formUrlEncoded
   auth: inherit
 }
@@ -16,4 +16,9 @@ body:form-urlencoded {
 
 assert {
   res.status: eq 200
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("adminNgAgentName", "bruno-adminng-agent-" + Math.floor(Math.random() * 10000000));
 }

@@ -11,7 +11,7 @@ put {
 }
 
 body:form-urlencoded {
-  name: bruno-acl-manager-test-edited
+  name: {{aclManagerName}}-edited
   acl: {"acl":{"ace":[{"allow":true,"role":"ROLE_USER","action":"read"},{"allow":true,"role":"ROLE_ADMIN","action":"write"}]}}
 }
 
@@ -23,7 +23,7 @@ assert {
 tests {
   test("Updated ACL should carry the new name and entries", function() {
     const body = res.getBody();
-    expect(body.name).to.equal('bruno-acl-manager-test-edited');
+    expect(body.name).to.equal(bru.getVar("aclManagerName") + '-edited');
     expect(body.acl.ace).to.be.an('array');
     expect(body.acl.ace.length).to.equal(2);
   });
