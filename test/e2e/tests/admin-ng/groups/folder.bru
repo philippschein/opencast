@@ -6,3 +6,9 @@ meta {
 auth {
   mode: inherit
 }
+
+docs {
+  # /admin-ng/groups
+  
+  The list request comes first. `post_group` creates the group `bruno_adminng_group`, the next requests read and change it, and `delete_group` deletes it. Requests that need the group go before `delete_group`, requests with invalid input at the end.
+}

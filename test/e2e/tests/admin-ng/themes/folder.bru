@@ -6,3 +6,9 @@ meta {
 auth {
   mode: inherit
 }
+
+docs {
+  # /admin-ng/themes
+  
+  `post_theme` creates a theme (`adminNgThemeId`), the next requests read and change it, and `delete_theme` deletes it. Requests that need the theme go before `delete_theme`, requests with invalid input at the end.
+}

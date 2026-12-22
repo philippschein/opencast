@@ -1,8 +1,14 @@
 meta {
   name: /composer
-  seq: 22
+  seq: 14
 }
 
 auth {
   mode: inherit
+}
+
+docs {
+  # /composer/ffmpeg
+  
+  Only reads: `get_profiles` stores the ID of the first encoding profile (`composerProfileId`) and `get_profile_by_id` reads it. New read requests go before `get_profile_invalid`.
 }

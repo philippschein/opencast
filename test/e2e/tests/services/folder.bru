@@ -1,8 +1,14 @@
 meta {
   name: /services
-  seq: 38
+  seq: 31
 }
 
 auth {
   mode: inherit
+}
+
+docs {
+  # /services
+  
+  The read requests come first. `create_nop_job` starts a job via `/nop/nop` (`serviceJobId`), and the job requests read it. New read requests go before `create_nop_job`, requests that need a job after it, requests with invalid input at the end.
 }

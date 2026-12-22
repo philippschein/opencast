@@ -14,10 +14,3 @@ assert {
   res.status: eq 404
 }
 
-tests {
-  test("Requesting a snapshot of an unknown episode should return 404", function() {
-    // Job-creating POST endpoints (snapshot, move*) are not exercised against
-    // the shared develop server.
-    expect(res.status).to.equal(404);
-  });
-}

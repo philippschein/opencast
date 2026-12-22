@@ -1,13 +1,17 @@
 meta {
-  name: get_configuration_panel
+  name: post_stats 
   type: http
   seq: 1
 }
 
 get {
-  url: {{baseUrl}}/workflow
+  url: {{baseUrl}}/tobira/stats
   body: none
   auth: inherit
+}
+
+assert {
+  res.status: eq 200
 }
 
 settings {

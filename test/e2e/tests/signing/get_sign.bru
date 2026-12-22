@@ -1,0 +1,16 @@
+meta {
+  name: get_sign
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/signing/sign?url={{baseUrl}}/
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 400
+}
+

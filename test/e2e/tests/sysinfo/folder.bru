@@ -1,8 +1,14 @@
 meta {
   name: /sysinfo
-  seq: 12
+  seq: 36
 }
 
 auth {
   mode: inherit
+}
+
+docs {
+  # /sysinfo
+  
+  Only reads the bundle information; requests with invalid input go at the end. `DELETE /sysinfo/bundles/host` deletes the node's bundle information and doesn't belong here.
 }

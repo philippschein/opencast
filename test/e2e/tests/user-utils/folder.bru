@@ -1,8 +1,14 @@
 meta {
   name: /user-utils
-  seq: 11
+  seq: 39
 }
 
 auth {
   mode: inherit
+}
+
+docs {
+  # /user-utils
+  
+  The read requests come first. `create_user` creates the user `bruno-test`, `update_user` changes it and `delete_user` deletes it. Requests that need the user go between `create_user` and `delete_user`.
 }

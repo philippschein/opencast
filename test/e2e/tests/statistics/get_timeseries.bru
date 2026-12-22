@@ -1,11 +1,11 @@
 meta {
-  name: get_writeDuration //
+  name: get_timeseries
   type: http
-  seq: 3
+  seq: 2
 }
 
 get {
-  url: {{baseUrl}}/statistics/writeDuration
+  url: {{baseUrl}}/statistics/timeseries/{providerId:.+}.json
   body: multipartForm
   auth: inherit
 }

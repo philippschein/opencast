@@ -19,8 +19,3 @@ assert {
   res.status: eq 400
 }
 
-tests {
-  test("Non-integer imageCount parameter should return 400 Bad Request", function() {
-    expect(res.status).to.equal(400);
-  });
-}

@@ -1,8 +1,14 @@
 meta {
   name: /smil
-  seq: 40
+  seq: 33
 }
 
 auth {
   mode: inherit
+}
+
+docs {
+  # /smil
+  
+  `post_create` creates a SMIL document (`smilDocument`), and the next requests add a `par` and a `meta` element to it. Requests that need the document go after `post_create`.
 }

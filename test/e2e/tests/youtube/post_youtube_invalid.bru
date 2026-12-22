@@ -19,8 +19,3 @@ assert {
   res.status: eq 400
 }
 
-tests {
-  test("Publishing a mediapackage without the referenced element should be rejected", function() {
-    expect(res.status).to.equal(400);
-  });
-}

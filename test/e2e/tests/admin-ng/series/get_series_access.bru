@@ -1,0 +1,16 @@
+meta {
+  name: get_series_access
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/series/{{adminNgSeriesId}}/access.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+

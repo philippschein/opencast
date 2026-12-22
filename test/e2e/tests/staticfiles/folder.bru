@@ -1,8 +1,14 @@
 meta {
   name: /staticfiles
-  seq: 19
+  seq: 34
 }
 
 auth {
   mode: inherit
+}
+
+docs {
+  # /staticfiles
+  
+  `post_staticfile` uploads `catalog.xml` (`staticFileUuid`), the next requests read and persist it, and `delete_staticfile` deletes it. Requests that need the file go before `delete_staticfile`, requests with invalid input at the end.
 }

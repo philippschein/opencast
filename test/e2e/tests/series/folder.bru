@@ -1,8 +1,14 @@
 meta {
   name: /series
-  seq: 37
+  seq: 30
 }
 
 auth {
   mode: inherit
+}
+
+docs {
+  # /series
+  
+  `get_all_in_range` stores the ID of the first series in the list (`internalSeriesId`), and the next requests read that series. Requests that need a series go after `get_all_in_range`, requests with invalid input at the end.
 }

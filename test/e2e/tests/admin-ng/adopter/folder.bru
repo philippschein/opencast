@@ -6,3 +6,9 @@ meta {
 auth {
   mode: inherit
 }
+
+docs {
+  # /admin-ng/adopter
+  
+  Only reads: the terms of use, the registration, its statistics and whether it is up to date. New read requests go at the end. Never call `POST /admin-ng/adopter/registration/finalize`: it sends the registration to the adopter server.
+}

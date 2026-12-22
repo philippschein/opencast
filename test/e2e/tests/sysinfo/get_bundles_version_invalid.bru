@@ -14,8 +14,3 @@ assert {
   res.status: eq 404
 }
 
-tests {
-  test("Version for nonexistent prefix should return 404 Not Found", function() {
-    expect(res.status).to.equal(404);
-  });
-}

@@ -14,10 +14,3 @@ assert {
   res.status: eq 200
 }
 
-tests {
-  test("Deleting the test user should succeed", function() {
-    // The endpoint answers 200 OK with an empty body (204 would be more RESTful,
-    // see api_issues.md section D).
-    expect(res.status).to.equal(200);
-  });
-}

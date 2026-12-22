@@ -6,3 +6,9 @@ meta {
 auth {
   mode: inherit
 }
+
+docs {
+  # /admin-ng/acl
+  
+  The list requests come first. `post_acl` creates an ACL (`adminNgAclId`), the next requests read and change it, and `delete_acl` deletes it. Requests that need the ACL go between `post_acl` and `delete_acl`, requests with invalid input at the end.
+}

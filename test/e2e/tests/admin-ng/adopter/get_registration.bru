@@ -14,11 +14,3 @@ assert {
   res.status: eq 200
 }
 
-tests {
-  test("Adopter registration should respond successfully", function() {
-    // Registration data is null when this Opencast is not registered.
-    // The write endpoints (POST/DELETE registration) are not exercised as they
-    // change the server's adopter registration.
-    expect(res.status).to.equal(200);
-  });
-}

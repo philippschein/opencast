@@ -14,10 +14,3 @@ assert {
   res.status: eq 204
 }
 
-tests {
-  test("Unknown organization should return an empty response", function() {
-    // Quirk: the endpoint answers 204 No Content instead of 404 for unknown
-    // organization IDs.
-    expect(res.status).to.equal(204);
-  });
-}

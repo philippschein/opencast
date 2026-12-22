@@ -6,3 +6,9 @@ meta {
 auth {
   mode: inherit
 }
+
+docs {
+  # /admin-ng/event
+  
+  `get_events` stores the ID of the first event in the list (`adminNgEventId`), and the event requests read that event. The requests for new events need no event. Requests that need an event go after `get_events`, requests with invalid input at the end.
+}

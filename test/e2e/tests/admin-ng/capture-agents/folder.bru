@@ -6,3 +6,9 @@ meta {
 auth {
   mode: inherit
 }
+
+docs {
+  # /admin-ng/capture-agents
+  
+  `post_agent_setup` registers the agent `bruno-adminng-agent` via `/capture-admin`, the next requests read it, and `delete_agent` deletes it. Requests that need the agent go before `delete_agent`, requests with invalid input at the end.
+}

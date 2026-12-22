@@ -1,8 +1,14 @@
 meta {
   name: /index
-  seq: 28
+  seq: 20
 }
 
 auth {
   mode: inherit
+}
+
+docs {
+  # /index
+  
+  Only reads the rebuild states. Requests that rebuild or clear the index change the whole instance and don't belong here.
 }

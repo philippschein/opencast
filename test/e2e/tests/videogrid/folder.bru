@@ -1,0 +1,14 @@
+meta {
+  name: /videogrid
+  seq: 40
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  # /videogrid
+  
+  `create_media_package` and `add_track_upload` create a media package with a track (`vgMediaPackage`, `vgTrackXml`), and `create_videogrid` starts a video grid job for it. Requests that need the track go after `add_track_upload`, requests with invalid input at the end.
+}

@@ -1,8 +1,14 @@
 meta {
   name: /waveform
-  seq: 4
+  seq: 41
 }
 
 auth {
   mode: inherit
+}
+
+docs {
+  # /waveform
+  
+  `create_media_package` and `add_track_upload` create a media package with a track (`mediaPackage_A`, `trackXml_A`), and `create_waveform` starts a waveform job for the track. Requests that need the track go after `add_track_upload`.
 }

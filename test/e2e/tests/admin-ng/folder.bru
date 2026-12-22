@@ -1,8 +1,16 @@
 meta {
   name: /admin-ng
-  seq: 20
+  seq: 12
 }
 
 auth {
   mode: inherit
+}
+
+docs {
+  # Admin UI facade (/admin-ng)
+  
+  One subfolder per service under `/admin-ng`. A subfolder that needs a resource creates it first, then reads and changes it, sends invalid requests and deletes it. Subfolders without a resource only read.
+  
+  To test another service, add a subfolder named after it that follows this order.
 }

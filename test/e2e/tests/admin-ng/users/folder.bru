@@ -6,3 +6,9 @@ meta {
 auth {
   mode: inherit
 }
+
+docs {
+  # /admin-ng/users
+  
+  The list requests come first. `post_user` creates the user `bruno-adminng-user`, the next requests read and change it, and `delete_user` deletes it. Requests that need the user go before `delete_user`, requests with invalid input at the end.
+}

@@ -1,8 +1,14 @@
 meta {
   name: /lti-service
-  seq: 30
+  seq: 22
 }
 
 auth {
   mode: inherit
+}
+
+docs {
+  # /lti-service
+  
+  Only reads; `get_jobs` uses the series ID `s00001`. New read requests go at the end.
 }

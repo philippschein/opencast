@@ -1,8 +1,14 @@
 meta {
   name: /playlist
-  seq: 17
+  seq: 27
 }
 
 auth {
   mode: inherit
+}
+
+docs {
+  # /playlists
+  
+  `create_media_package` and `add_track_upload` create a media package with a track (`mediaPackage_A`, `trackXml_A`). `create_playlist_json` and `create_playlist_xml` create two playlists (`playlistId_json`, `playlistId_xml`), the next requests read and change them and add and remove an entry, and the two delete requests delete them. Requests that need a playlist go before `delete_playlist`, requests with unknown IDs at the end.
 }

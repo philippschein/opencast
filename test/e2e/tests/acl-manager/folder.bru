@@ -1,8 +1,14 @@
 meta {
   name: /acl-manager
-  seq: 7
+  seq: 11
 }
 
 auth {
   mode: inherit
+}
+
+docs {
+  # /acl-manager
+  
+  `post_acl` creates an ACL (`aclManagerId`), the next requests read and change ACLs, and `delete_acl` deletes it. Requests that need the ACL go before `delete_acl`, requests with invalid input at the end.
 }

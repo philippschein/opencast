@@ -1,8 +1,14 @@
 meta {
   name: /incidents
-  seq: 27
+  seq: 19
 }
 
 auth {
   mode: inherit
+}
+
+docs {
+  # /incidents
+  
+  `create_nop_job` starts a job via `/nop/nop` (`incidentJobId`), and the incident requests read its incidents. Requests that need a job go after `create_nop_job`, requests with invalid input at the end.
 }
