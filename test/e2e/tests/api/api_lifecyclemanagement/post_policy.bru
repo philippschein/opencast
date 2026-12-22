@@ -1,0 +1,33 @@
+meta {
+  name: post_policy
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/lifecyclemanagement/policies
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  title: {{lifecycleTitle}}
+  targetType: EVENT
+  action: START_WORKFLOW
+  actionParameters: {"workflowId":"noop","workflowParameters":{"bruno":"true"}}
+  actionDate: 2099-01-01T00:00:00Z
+  timing: SPECIFIC_DATE
+  targetFilters: {"dublincore/episode":{"uid":{"value":"{{lifecycleEventId}}","type":"SEARCH","must":true}}}
+  accessControlEntries: [{"allow":true,"role":"ROLE_USER","action":"read"}]
+}
+
+assert {
+  res.status: eq 201
+}
+
+script:pre-request {
+  // A policy without an event of this folder in its filter would apply to other events.
+  if (!bru.getVar("lifecycleEventId")) {
+    bru.runner.skipRequest();
+  }
+}

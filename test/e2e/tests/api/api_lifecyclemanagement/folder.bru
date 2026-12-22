@@ -1,0 +1,30 @@
+meta {
+  name: /api_lifecyclemanagement
+  seq: 11
+}
+
+script:pre-request {
+  // The plugin for lifecycle management is off by default. Without it, the endpoints don't exist.
+  if (bru.getVar("lifecyclePluginOn") === undefined) {
+    const auth = { username: bru.getEnvVar("username"), password: bru.getEnvVar("password") };
+    try {
+      await require("axios").get(bru.getEnvVar("baseUrl") + "/api/lifecyclemanagement/policies/actions", { auth });
+      bru.setVar("lifecyclePluginOn", true);
+    } catch (error) {
+      bru.setVar("lifecyclePluginOn", !(error.response && error.response.status === 404));
+    }
+  }
+  if (!bru.getVar("lifecyclePluginOn")) {
+    bru.runner.skipRequest();
+  }
+}
+
+docs {
+  # /api/lifecyclemanagement
+  
+  These endpoints need the plugin `opencast-plugin-lifecycle-management` (`etc/org.opencastproject.plugin.impl.PluginManagerImpl.cfg`), which is off by default. Without it, all requests are skipped.
+  
+  The list requests come first. `post_event` creates an event with a unique title (`lifecycleEventId`), `post_policy` a policy for it (`lifecyclePolicyId`), and the next requests read and change the policy. `delete_policy` and `delete_event` delete both. Requests that need the policy go before `delete_policy`, requests with invalid input at the end.
+  
+  Every new policy is active at once and applies to all events that match its filter. So a policy in this folder always needs a filter with an event of this folder and a date far in the future.
+}

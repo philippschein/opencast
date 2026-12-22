@@ -1,0 +1,42 @@
+meta {
+  name: get_policy_edited
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/lifecyclemanagement/policies/{{lifecyclePolicyId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      id: "string",
+      title: "string",
+      targetType: "string",
+      action: "string",
+      actionParameters: "string",
+      actionDate: "string",
+      cronTrigger: "string",
+      timing: "string",
+      isActive: "boolean",
+      isCreatedFromConfig: "boolean",
+      targetFilters: "string",
+      accessControlEntries: [{ id: "integer", allow: "boolean", role: "string", action: "string" }]
+    });
+  });
+
+  test("Only the title should be new", function() {
+    expect(res.getBody().title).to.equal(bru.getVar("lifecycleTitle") + " edited");
+    expect(res.getBody().actionDate).to.equal("2099-01-01T00:00:00Z");
+  });
+}

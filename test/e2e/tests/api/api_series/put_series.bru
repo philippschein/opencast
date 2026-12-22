@@ -1,0 +1,47 @@
+meta {
+  name: put_series
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{baseUrl}}/api/series/{{identifier}}
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  metadata: [{"flavor":"dublincore/series","title":"EVENTS.SERIES.DETAILS.CATALOG.SERIES","fields":[{"id":"description","value":"Changed by put_series"}]}]
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
+}
+
+tests {
+  const { checkJson, listOf, mapOf, oneOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{
+      flavor: "string",
+      title: "string",
+      fields: [{
+        id: "string",
+        label: "string",
+        value: oneOf(listOf("string"), "string"),
+        type: "string",
+        readOnly: "boolean",
+        required: "boolean",
+        "collection?": mapOf("string"),
+        "translatable?": "boolean",
+        "listprovider?": "string"
+      }]
+    }]);
+  });
+
+  test("Response should contain the new description", function() {
+    const description = res.getBody()[0].fields.find(field => field.id === "description");
+    expect(description.value).to.equal("Changed by put_series");
+  });
+}

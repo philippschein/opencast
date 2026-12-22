@@ -1,0 +1,22 @@
+meta {
+  name: get_target_types
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/lifecyclemanagement/policies/targettypes
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
+}
+
+tests {
+  test("Response should list the known values", function() {
+    expect(res.getBody()).to.have.members(["EVENT"]);
+  });
+}

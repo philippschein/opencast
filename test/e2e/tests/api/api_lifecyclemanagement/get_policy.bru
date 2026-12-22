@@ -1,0 +1,42 @@
+meta {
+  name: get_policy
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/lifecyclemanagement/policies/{{lifecyclePolicyId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      id: "string",
+      title: "string",
+      targetType: "string",
+      action: "string",
+      actionParameters: "string",
+      actionDate: "string",
+      cronTrigger: "string",
+      timing: "string",
+      isActive: "boolean",
+      isCreatedFromConfig: "boolean",
+      targetFilters: "string",
+      accessControlEntries: [{ id: "integer", allow: "boolean", role: "string", action: "string" }]
+    });
+  });
+
+  test("Policy should have the data of this folder", function() {
+    expect(res.getBody().title).to.equal(bru.getVar("lifecycleTitle"));
+    expect(res.getBody().actionDate).to.equal("2099-01-01T00:00:00Z");
+  });
+}

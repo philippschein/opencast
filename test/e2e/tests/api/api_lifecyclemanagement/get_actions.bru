@@ -1,0 +1,22 @@
+meta {
+  name: get_actions
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/lifecyclemanagement/policies/actions
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
+}
+
+tests {
+  test("Response should list the known values", function() {
+    expect(res.getBody()).to.have.members(["START_WORKFLOW", "DELETE_EVENT"]);
+  });
+}

@@ -1,0 +1,15 @@
+meta {
+  name: get_policies_invalid
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/api/lifecyclemanagement/policies?limit=10&sort=unknown:ASC
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 400
+}

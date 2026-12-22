@@ -35,11 +35,14 @@ assert {
 
 script:pre-request {
   // Leave the registration of a registered instance alone.
-  const response = await require("axios").get(bru.getEnvVar("baseUrl") + "/admin-ng/adopter/registration", {
-    auth: { username: bru.getEnvVar("username"), password: bru.getEnvVar("password") },
-    validateStatus: () => true
-  });
-  bru.setVar("adopterRegistered", response.status === 200 ? response.data.registered : response.status !== 404);
+  const auth = { username: bru.getEnvVar("username"), password: bru.getEnvVar("password") };
+  try {
+    const response = await require("axios").get(bru.getEnvVar("baseUrl") + "/admin-ng/adopter/registration", { auth });
+    bru.setVar("adopterRegistered", response.data.registered);
+  } catch (error) {
+    // Without a registration, Opencast returns 404.
+    bru.setVar("adopterRegistered", !(error.response && error.response.status === 404));
+  }
   if (bru.getVar("adopterRegistered") !== false) {
     bru.runner.skipRequest();
   }

@@ -1,0 +1,19 @@
+meta {
+  name: put_policy_invalid
+  type: http
+  seq: 16
+}
+
+put {
+  url: {{baseUrl}}/api/lifecyclemanagement/policies/non-existent-policy
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  title: Bruno Lifecycle Invalid
+}
+
+assert {
+  res.status: eq 404
+}

@@ -1,0 +1,22 @@
+meta {
+  name: post_policy_invalid
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/api/lifecyclemanagement/policies
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  title: Bruno Lifecycle Invalid
+  targetType: EVENT
+  action: START_WORKFLOW
+  timing: SPECIFIC_DATE
+}
+
+assert {
+  res.status: eq 400
+}
