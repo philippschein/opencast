@@ -12,13 +12,28 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, oneOrList } = require("./lib/structure.js");
+
   test("Organization by ID should be the default org", function() {
     const body = res.getBody();
     expect(body.organization).to.be.an('object');
     expect(body.organization.id).to.equal('mh_default_org');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      organization: {
+        id: "string",
+        name: "string",
+        servers: { server: oneOrList({ name: "string", port: "integer" }) },
+        adminRole: "string",
+        anonymousRole: "string",
+        properties: { property: oneOrList({ key: "string", "$?": "string" }) }
+      }
+    });
   });
 }

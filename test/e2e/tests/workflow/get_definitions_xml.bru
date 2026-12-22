@@ -12,13 +12,35 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains xml
+  res.headers["content-type"]: contains application/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Workflow definitions XML should contain definition elements", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.include('definition');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      definitions
+        definition
+          id
+          tags
+            tag?
+          roles
+          description?
+          displayOrder
+          operations
+            operation retry-strategy fail-on-error id max-attempts description? exception-handler-workflow? if?
+              configurations?
+                configuration key
+          state-mappings
+            state-mapping? state
+          title?
+          configuration_panel_json?`);
   });
 }

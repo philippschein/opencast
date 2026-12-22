@@ -15,7 +15,7 @@ body:multipart-form {
 }
 
 assert {
-  res.status: in [200, 201]
+  res.status: eq 201
 }
 
 script:post-response {

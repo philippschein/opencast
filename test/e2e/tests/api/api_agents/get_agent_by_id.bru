@@ -16,9 +16,12 @@ params:path {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
 }
 
 tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
   test("Capture agent by ID properties should have correct types", function() {
     if (res.status === 200) {
       const agent = res.getBody();
@@ -31,5 +34,15 @@ tests {
       }
       expect(agent.url).to.be.a('string');
     }
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      status: "string",
+      agent_id: "string",
+      update: "string",
+      url: "string",
+      inputs: listOf("string")
+    });
   });
 }

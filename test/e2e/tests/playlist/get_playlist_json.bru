@@ -12,10 +12,12 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Single playlist JSON structure is correct", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
@@ -35,5 +37,20 @@ tests {
         expect(entry.type).to.be.a('string');
       });
     }
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      playlist: {
+        id: "string",
+        organization: "string",
+        entries: [{ id: "integer", contentId: "string", type: "string" }],
+        title: "string",
+        description: "string",
+        creator: "string",
+        updated: "integer",
+        accessControlEntries: { allow: "boolean", role: "string", action: "string" }
+      }
+    });
   });
 }

@@ -12,10 +12,12 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Resource providers should be a list of provider names", function() {
     const body = res.getBody();
     expect(body).to.be.an('array');
@@ -23,5 +25,9 @@ tests {
     items.forEach(function(item) {
       expect(item).to.be.a('string');
     });
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [["string"]]);
   });
 }

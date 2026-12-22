@@ -12,14 +12,28 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
   test("Capture agent details should have a name and status", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
     expect(body.Name).to.equal(bru.getVar("adminNgAgentName"));
     expect(body.Status).to.be.a('string');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      Status: "string",
+      Name: "string",
+      Update: "string",
+      URL: "string",
+      inputs: listOf("string"),
+      configuration: listOf("any"),
+      capabilities: listOf("any")
+    });
   });
 }

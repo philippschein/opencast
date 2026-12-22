@@ -19,10 +19,12 @@ body:form-urlencoded {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Extended ACL should contain the added entry", function() {
     const body = res.getBody();
     expect(body.ace).to.be.an('array');
@@ -30,5 +32,9 @@ tests {
     const added = body.ace.find(a => a.role === 'ROLE_STUDENT');
     expect(added).to.exist;
     expect(added.action).to.equal('write');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { ace: [{ role: "string", action: "string", allow: "boolean" }] });
   });
 }

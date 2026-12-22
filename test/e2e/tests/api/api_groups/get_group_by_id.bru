@@ -16,9 +16,12 @@ params:path {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Group by ID properties should have correct types", function() {
     if (res.status === 200) {
       const gp = res.getBody();
@@ -31,6 +34,18 @@ tests {
       expect(gp.name).to.be.a('string');
       expect(gp.description).to.be.a('string');
     }
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      identifier: "string",
+      organization: "string",
+      role: "string",
+      name: "string",
+      description: "string",
+      roles: "string",
+      members: "string"
+    });
   });
 }
 

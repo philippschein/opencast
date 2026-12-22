@@ -12,12 +12,24 @@ get {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains text/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Create MediaPackage for Ingest with Workflow ID should succeed", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+        metadata
+        attachments
+        publications`);
   });
 }
 

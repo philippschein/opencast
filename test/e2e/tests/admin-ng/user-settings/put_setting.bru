@@ -17,11 +17,18 @@ body:form-urlencoded {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Updated setting should carry the new value", function() {
     const body = res.getBody();
     expect(body.value).to.equal('edited-by-bruno');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { id: "integer", key: "string", value: "string" });
   });
 }

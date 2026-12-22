@@ -17,6 +17,7 @@ body:multipart-form {
 
 assert {
   res.status: eq 201
+  res.headers.location: contains /user-utils/
 }
 
 script:pre-request {

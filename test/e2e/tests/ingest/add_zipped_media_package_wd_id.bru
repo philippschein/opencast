@@ -16,7 +16,7 @@ body:multipart-form {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains xml
+  res.headers["content-type"]: contains text/xml
 }
 
 script:post-response {
@@ -25,11 +25,34 @@ script:post-response {
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Zipped ingest with workflow ID should return noop workflow XML", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.match(/<(wf:)?workflow/);
     expect(body).to.include("state=\"INSTANTIATED\"");
     expect(body).to.include("<wf:template>noop</wf:template>");
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      workflow id state
+        template
+        title
+        creator-id
+        organization-id
+        dateCreated
+        mediapackage id start
+          media
+          metadata
+          attachments
+          publications
+        operations
+          operation template retry-strategy fail-on-error state max-attempts failed-attempts
+            configurations
+        configurations
+          configuration key
+        mediaPackageId`);
   });
 }

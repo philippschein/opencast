@@ -12,14 +12,28 @@ get {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Created user should be retrievable with correct data", function() {
     const body = res.getBody();
     const user = typeof body === 'string' ? JSON.parse(body) : body;
     expect(user.username).to.equal(bru.getVar("adminNgUsername"));
     expect(user.name).to.be.a('string');
     expect(user.roles).to.be.an('array');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      provider: "string",
+      roles: [{ name: "string", type: "string" }],
+      name: "string",
+      email: "string",
+      username: "string",
+      manageable: "boolean"
+    });
   });
 }

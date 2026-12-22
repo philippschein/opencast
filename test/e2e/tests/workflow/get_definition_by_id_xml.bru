@@ -12,11 +12,26 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains xml
+  res.headers["content-type"]: contains text/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Workflow definition XML should contain the noop id", function() {
     expect(res.getBody()).to.include('noop');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      definition
+        id
+        title
+        tags
+        roles
+        displayOrder
+        operations
+          operation retry-strategy fail-on-error max-attempts id
+        state-mappings`);
   });
 }

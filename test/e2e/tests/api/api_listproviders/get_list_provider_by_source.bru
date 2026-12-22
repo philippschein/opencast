@@ -12,9 +12,12 @@ get {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
 }
 
 tests {
+  const { checkJson, mapOf } = require("./lib/structure.js");
+
   test("List provider by source key-value properties should be strings", function() {
     if (res.status === 200) {
       const body = res.getBody();
@@ -23,5 +26,9 @@ tests {
         expect(body[key]).to.be.a('string');
       }
     }
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), mapOf("string"));
   });
 }

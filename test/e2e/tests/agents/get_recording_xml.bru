@@ -12,14 +12,25 @@ get {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains text/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Get recording status XML should return valid XML details", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.match(/<(ns2:)?recording-state-update/);
     expect(body).to.include(bru.getVar('recordingMpId'));
     expect(body).to.include("capturing");
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      recording-state-update
+        name
+        state
+        time-since-last-update`);
   });
 }

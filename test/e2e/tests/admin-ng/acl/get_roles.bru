@@ -12,14 +12,26 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Roles list should be an array of role objects", function() {
     const body = res.getBody();
     expect(body).to.be.an('array');
     expect(body[0].name).to.be.a('string');
     expect(body[0].organization).to.be.a('string');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{
+      name: "string",
+      type: "string",
+      description: "null|string",
+      organization: "string",
+      isSanitize: "boolean"
+    }]);
   });
 }

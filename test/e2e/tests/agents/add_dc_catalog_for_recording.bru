@@ -18,6 +18,7 @@ body:form-urlencoded {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains text/xml
 }
 
 script:pre-request {
@@ -26,9 +27,24 @@ script:pre-request {
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Add Dublin Core catalog for recording schedule should succeed", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     bru.setVar("recordingMpXml", body);
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+        metadata
+          catalog id type
+            mimetype
+            tags
+            url
+        attachments
+        publications`);
   });
 }

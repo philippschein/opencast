@@ -12,10 +12,12 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, oneOf, oneOrList } = require("./lib/structure.js");
+
   test("Groups JSON should have the wrapped groups.group structure", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
@@ -24,5 +26,30 @@ tests {
     const first = Array.isArray(list) ? list[0] : list;
     expect(first.id).to.be.a('string');
     expect(first.name).to.be.a('string');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      groups: {
+        group: oneOrList({
+          id: "string",
+          organization: {
+            id: "string",
+            name: "string",
+            servers: { server: oneOrList({ name: "string", port: "integer" }) },
+            adminRole: "string",
+            anonymousRole: "string",
+            properties: { property: oneOrList({ key: "string", "$?": "string" }) }
+          },
+          name: "string",
+          description: "string",
+          role: "string",
+          members: oneOf({ member: "string" }, "empty"),
+          roles: {
+            role: oneOrList({ name: "string", "organization-id": "string", type: "string" })
+          }
+        })
+      }
+    });
   });
 }

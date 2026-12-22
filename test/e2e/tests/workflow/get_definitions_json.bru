@@ -12,15 +12,46 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, oneOf, oneOrList } = require("./lib/structure.js");
+
   test("Workflow definitions JSON should have wrapped structure", function() {
     const body = res.getBody();
     expect(body.definitions).to.be.an('object');
     const list = body.definitions.definition;
     const first = Array.isArray(list) ? list[0] : list;
     expect(first.id).to.be.a('string');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      definitions: {
+        definition: oneOrList({
+          id: "string",
+          tags: oneOf({ tag: oneOrList("string") }, "empty"),
+          roles: "string",
+          "description?": "string",
+          displayOrder: "integer",
+          operations: {
+            operation: oneOrList({
+              id: "string",
+              "fail-on-error": "boolean",
+              "max-attempts": "integer",
+              "retry-strategy": "string",
+              "description?": "string",
+              "configurations?": { configuration: oneOrList({ key: "string", "$?": "string" }) },
+              "exception-handler-workflow?": "string",
+              "if?": "string"
+            })
+          },
+          "state-mappings": oneOf({ "state-mapping": oneOrList({ state: "string", $: "string" }) }, "empty"),
+          "title?": "string",
+          "configuration_panel_json?": "string"
+        })
+      }
+    });
   });
 }

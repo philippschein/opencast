@@ -12,15 +12,21 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Health JSON should report service counts", function() {
     const body = res.getBody();
     expect(body.health).to.be.an('object');
     expect(body.health.healthy).to.be.a('number');
     expect(body.health.warning).to.be.a('number');
     expect(body.health.error).to.be.a('number');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { health: { healthy: "integer", warning: "integer", error: "integer" } });
   });
 }

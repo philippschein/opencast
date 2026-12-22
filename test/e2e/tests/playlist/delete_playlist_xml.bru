@@ -12,4 +12,23 @@ delete {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      playlist: {
+        id: "string",
+        organization: "string",
+        entries: { id: "integer", contentId: "string", type: "string" },
+        title: "string",
+        description: "string",
+        creator: "string",
+        updated: "integer"
+      }
+    });
+  });
 }

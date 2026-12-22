@@ -13,4 +13,13 @@ get {
 assert {
   res.status: eq 200
   res.body['org.opencastproject.engage.ui.url']: isString
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { "org.opencastproject.engage.ui.url": "string" });
+  });
 }

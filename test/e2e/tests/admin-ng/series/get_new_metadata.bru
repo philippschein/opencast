@@ -12,14 +12,33 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, listOf, mapOf, oneOf } = require("./lib/structure.js");
+
   test("New series metadata should be catalog array with fields", function() {
     const body = res.getBody();
     expect(body).to.be.an('array');
     expect(body[0].flavor).to.be.a('string');
     expect(body[0].fields).to.be.an('array');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{
+      flavor: "string",
+      title: "string",
+      fields: [{
+        id: "string",
+        label: "string",
+        value: oneOf(listOf("string"), "empty"),
+        type: "string",
+        readOnly: "boolean",
+        required: "boolean",
+        "collection?": mapOf("string"),
+        "translatable?": "boolean"
+      }]
+    }]);
   });
 }

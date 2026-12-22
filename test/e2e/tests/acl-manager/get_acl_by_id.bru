@@ -12,10 +12,12 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("ACL by ID should have correct structure", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
@@ -26,6 +28,15 @@ tests {
       expect(ace.allow).to.be.a('boolean');
       expect(ace.role).to.be.a('string');
       expect(ace.action).to.be.a('string');
+    });
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      id: "integer",
+      name: "string",
+      organizationId: "string",
+      acl: { ace: [{ role: "string", action: "string", allow: "boolean" }] }
     });
   });
 }

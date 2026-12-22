@@ -12,12 +12,28 @@ get {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains text/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Get capture agents XML should return valid XML document", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.match(/<(ns2:)?agents/);
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      agents
+        agent?
+          name
+          state
+          url
+          time-since-last-update
+          capabilities
+            item? key
+              value`);
   });
 }

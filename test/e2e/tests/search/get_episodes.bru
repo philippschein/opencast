@@ -12,10 +12,12 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, listOf, oneOf, oneOrList } = require("./lib/structure.js");
+
   test("Search episodes list should have correct JAXB Jettison properties", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
@@ -71,6 +73,88 @@ tests {
           expect(attachment.type).to.be.a('string');
         });
       }
+    });
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      result: listOf({
+        mediapackage: {
+          duration: "integer",
+          id: "string",
+          start: "string",
+          title: "string",
+          media: {
+            track: oneOrList({
+              id: "string",
+              type: "string",
+              ref: "string",
+              mimetype: "string",
+              tags: { tag: oneOrList("string") },
+              url: "string",
+              size: "integer",
+              checksum: { type: "string", $: "string" },
+              duration: "integer",
+              audio: {
+                id: "string",
+                device: "string",
+                encoder: { type: "string" },
+                framecount: "integer",
+                channels: "integer",
+                samplingrate: "integer",
+                bitrate: "integer"
+              },
+              video: {
+                id: "string",
+                device: "string",
+                encoder: { type: "string" },
+                framecount: "integer",
+                bitrate: "integer",
+                framerate: "integer",
+                resolution: "string"
+              },
+              live: "boolean",
+              master: "boolean"
+            })
+          },
+          metadata: {
+            catalog: oneOrList({
+              id: "string",
+              type: "string",
+              mimetype: "string",
+              tags: "string",
+              url: "string"
+            })
+          },
+          attachments: {
+            attachment: oneOrList({
+              id: "string",
+              type: "string",
+              mimetype: "string",
+              tags: oneOf({ tag: "string" }, "empty"),
+              url: "string",
+              "ref?": "string",
+              "size?": "integer"
+            })
+          },
+          publications: "string"
+        },
+        org: "string",
+        modified: "string",
+        acl: [{ allow: "boolean", role: "string", action: "string" }],
+        type: "string",
+        live: "boolean",
+        dc: {
+          extent: ["string"],
+          identifier: ["string"],
+          created: ["string"],
+          title: ["string"],
+          temporal: ["string"]
+        }
+      }),
+      total: "integer",
+      offset: "integer",
+      limit: "integer"
     });
   });
 }

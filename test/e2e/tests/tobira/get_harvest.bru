@@ -12,14 +12,24 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
   test("Tobira harvest should return items and pagination info", function() {
     const body = res.getBody();
     expect(body.includesItemsUntil).to.be.a('number');
     expect(body.hasMore).to.be.a('boolean');
     expect(body.items).to.be.an('array');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      includesItemsUntil: "integer",
+      hasMore: "boolean",
+      items: listOf({ kind: "string", id: "string", updated: "integer" })
+    });
   });
 }

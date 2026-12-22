@@ -12,10 +12,12 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
   test("Series list should have results with series structure", function() {
     const body = res.getBody();
     expect(body.results).to.be.an('array');
@@ -24,6 +26,23 @@ tests {
       expect(body.results[0].id).to.be.a('string');
       expect(body.results[0].title).to.be.a('string');
     }
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      results: listOf({
+        id: "string",
+        title: "string",
+        organizers: ["string"],
+        contributors: listOf("string"),
+        createdBy: "string",
+        creation_date: "string"
+      }),
+      count: "integer",
+      total: "integer",
+      offset: "integer",
+      limit: "integer"
+    });
   });
 }
 

@@ -12,14 +12,41 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains xml
+  res.headers["content-type"]: contains application/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Groups XML should contain group elements", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.include("<groups");
     expect(body).to.include("<group");
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      groups
+        group
+          id
+          organization id
+            name
+            servers
+              server port name
+            adminRole
+            anonymousRole
+            properties
+              property key
+          name
+          description
+          role
+          members
+            member?
+          roles
+            role
+              name
+              organization-id
+              type`);
   });
 }

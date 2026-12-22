@@ -12,13 +12,30 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains xml
+  res.headers["content-type"]: contains text/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Encoding profile by ID should contain the requested profile", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.include('id="' + bru.getVar('composerProfileId') + '"');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      profile id
+        name
+        outputmediatype
+        inputmediatype
+        extensions
+          extension key
+        suffixes
+          entry
+            key
+            value
+        jobLoad`);
   });
 }

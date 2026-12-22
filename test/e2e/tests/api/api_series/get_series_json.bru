@@ -12,9 +12,12 @@ get {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
 }
 
 tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
   test("Series JSON properties should have correct types", function() {
     if (res.status === 200) {
       const body = res.getBody();
@@ -31,5 +34,22 @@ tests {
         expect(item.organizers).to.be.an('array');
       }
     }
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{
+      identifier: "string",
+      title: "string",
+      creator: "string",
+      created: "string",
+      subjects: listOf("string"),
+      contributors: listOf("string"),
+      organizers: listOf("string"),
+      publishers: listOf("string"),
+      description: "string",
+      language: "string",
+      license: "string",
+      rightsholder: "string"
+    }]);
   });
 }

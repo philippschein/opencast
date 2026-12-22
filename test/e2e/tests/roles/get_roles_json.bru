@@ -12,10 +12,12 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, oneOrList } = require("./lib/structure.js");
+
   test("Roles JSON should have wrapped roles.role structure", function() {
     const body = res.getBody();
     expect(body.roles).to.be.an('object');
@@ -23,5 +25,18 @@ tests {
     const first = Array.isArray(list) ? list[0] : list;
     expect(first.name).to.be.a('string');
     expect(first['organization-id']).to.be.a('string');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      roles: {
+        role: oneOrList({
+          name: "string",
+          "organization-id": "string",
+          type: "string",
+          "description?": "string"
+        })
+      }
+    });
   });
 }

@@ -12,10 +12,12 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, mapOf } = require("./lib/structure.js");
+
   test("Series range listing should be an array with dublin core", function() {
     const body = res.getBody();
     expect(body).to.be.an('array');
@@ -23,6 +25,20 @@ tests {
     expect(body[0].id).to.be.a('string');
     expect(body[0].organization).to.be.a('string');
     expect(body[0].dublinCore).to.be.an('object');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{
+      id: "string",
+      organization: "string",
+      dublinCore: {
+        "http://purl.org/dc/terms/": mapOf([{ value: "string", "type?": "string" }])
+      },
+      accessControl: "string",
+      modifiedDate: "string",
+      deletionDate: "string",
+      creator: { username: "string", name: "string" }
+    }]);
   });
 }
 

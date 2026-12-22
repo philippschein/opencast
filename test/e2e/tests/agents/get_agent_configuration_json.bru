@@ -12,14 +12,23 @@ get {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Get capture agent configuration JSON should succeed", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
     expect(body['properties-response']).to.be.an('object');
     expect(body['properties-response'].properties.item.key).to.equal('capture.device.names');
     expect(body['properties-response'].properties.item.value).to.equal('camera,screen');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      "properties-response": { properties: { item: { key: "string", value: "string" } } }
+    });
   });
 }

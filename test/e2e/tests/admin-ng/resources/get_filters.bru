@@ -12,10 +12,12 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, mapOf } = require("./lib/structure.js");
+
   test("Events page filters should be an object of filter definitions", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
@@ -24,5 +26,71 @@ tests {
       expect(body[key].label).to.be.a('string');
       break;
     }
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      series: {
+        type: "string",
+        label: "string",
+        options: mapOf("string"),
+        translatable: "boolean"
+      },
+      location: {
+        type: "string",
+        label: "string",
+        options: mapOf("string"),
+        translatable: "boolean"
+      },
+      agent: {
+        type: "string",
+        label: "string",
+        options: mapOf("string"),
+        translatable: "boolean"
+      },
+      language: {
+        type: "string",
+        label: "string",
+        options: mapOf("string"),
+        translatable: "boolean"
+      },
+      startDate: { type: "string", label: "string" },
+      status: {
+        type: "string",
+        label: "string",
+        options: mapOf("string"),
+        translatable: "boolean"
+      },
+      comments: {
+        type: "string",
+        label: "string",
+        options: mapOf("string"),
+        translatable: "boolean"
+      },
+      isPublished: {
+        type: "string",
+        label: "string",
+        options: mapOf("string"),
+        translatable: "boolean"
+      },
+      readAccess: {
+        type: "string",
+        label: "string",
+        options: mapOf("string"),
+        translatable: "boolean"
+      },
+      writeAccess: {
+        type: "string",
+        label: "string",
+        options: mapOf("string"),
+        translatable: "boolean"
+      },
+      needsCutting: {
+        type: "string",
+        label: "string",
+        options: mapOf("string"),
+        translatable: "boolean"
+      }
+    });
   });
 }

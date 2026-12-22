@@ -12,11 +12,29 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, listOf, mapOf } = require("./lib/structure.js");
+
   test("Calendar should be an array of scheduled events", function() {
     expect(res.getBody()).to.be.an('array');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), listOf({
+      data: {
+        eventId: "string",
+        agentId: "string",
+        startDate: "string",
+        endDate: "string",
+        presenters: listOf("string"),
+        workflowProperties: mapOf("string"),
+        agentConfig: mapOf("string"),
+        recording: mapOf("string")
+      },
+      "episode-dublincore": "string"
+    }));
   });
 }

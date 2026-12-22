@@ -20,9 +20,13 @@ vars:post-response {
 
 assert {
   res.status: eq 201
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
+  res.headers.location: contains /api/playlists/
 }
 
 tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
   test("Create playlist response should have correct types", function() {
     if (res.status === 201) {
       const body = res.getBody();
@@ -35,5 +39,17 @@ tests {
       expect(pl.updated).to.satisfy(val => typeof val === 'string' || typeof val === 'number');
       expect(pl.entries).to.be.an('array');
     }
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      id: "string",
+      entries: listOf({ id: "integer", contentId: "string", type: "string" }),
+      title: "string",
+      description: "string",
+      creator: "string",
+      updated: "string",
+      accessControlEntries: listOf({ id: "integer", allow: "boolean", role: "string", action: "string" })
+    });
   });
 }

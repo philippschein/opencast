@@ -12,10 +12,12 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
   test("Events list should have results with event structure", function() {
     const body = res.getBody();
     expect(body.results).to.be.an('array');
@@ -24,6 +26,39 @@ tests {
       expect(body.results[0].id).to.be.a('string');
       expect(body.results[0].title).to.be.a('string');
     }
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      results: listOf({
+        id: "string",
+        title: "string",
+        source: "string",
+        presenters: listOf("string"),
+        location: "string",
+        start_date: "string",
+        end_date: "string",
+        managedAcl: "string",
+        workflow_state: "string",
+        event_status: "string",
+        displayable_status: "string",
+        has_comments: "boolean",
+        has_open_comments: "boolean",
+        needs_cutting: "boolean",
+        has_preview: "boolean",
+        agent_id: "string",
+        technical_start: "string",
+        technical_end: "string",
+        language: "string",
+        language_translation_key: "string",
+        technical_presenters: listOf("string"),
+        publications: [{ id: "string", name: "string", url: "string" }]
+      }),
+      count: "integer",
+      total: "integer",
+      offset: "integer",
+      limit: "integer"
+    });
   });
 }
 

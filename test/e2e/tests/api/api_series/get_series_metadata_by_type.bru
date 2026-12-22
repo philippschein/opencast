@@ -20,9 +20,12 @@ params:path {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
 }
 
 tests {
+  const { checkJson, listOf, oneOf } = require("./lib/structure.js");
+
   test("Series metadata fields should have correct types", function() {
     if (res.status === 200) {
       const fields = res.getBody();
@@ -40,5 +43,22 @@ tests {
         }
       });
     }
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{
+      flavor: "string",
+      title: "string",
+      fields: [{
+        id: "string",
+        label: "string",
+        value: oneOf(listOf("string"), "string"),
+        type: "string",
+        readOnly: "boolean",
+        required: "boolean",
+        "translatable?": "boolean",
+        "listprovider?": "string"
+      }]
+    }]);
   });
 }

@@ -12,14 +12,25 @@ put {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains xml
+  res.headers["content-type"]: contains text/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Create MediaPackage with ID should return the package with the custom ID", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.include("<mediapackage");
     expect(body).to.include("id=\"test-ingest-custom-id\"");
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+        metadata
+        attachments
+        publications`);
   });
 }

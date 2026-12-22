@@ -12,10 +12,12 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Bundles list structure is correct", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
@@ -29,5 +31,18 @@ tests {
       expect(first.version).to.be.a('string');
       expect(first.bundleSymbolicName).to.be.a('string');
     }
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      bundleInfos: [{
+        host: "string",
+        bundleSymbolicName: "string",
+        bundleId: "integer",
+        version: "string",
+        "buildNumber?": "string"
+      }],
+      count: "integer"
+    });
   });
 }

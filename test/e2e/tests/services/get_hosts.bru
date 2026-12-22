@@ -12,14 +12,34 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, oneOrList } = require("./lib/structure.js");
+
   test("Hosts JSON should contain host registration", function() {
     const body = res.getBody();
     expect(body.hosts).to.be.an('object');
     const host = Array.isArray(body.hosts.host) ? body.hosts.host[0] : body.hosts.host;
     expect(host.base_url).to.be.a('string');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      hosts: {
+        host: oneOrList({
+          base_url: "string",
+          address: "string",
+          node_name: "string",
+          memory: "integer",
+          cores: "integer",
+          max_load: "integer",
+          online: "boolean",
+          active: "boolean",
+          maintenance: "boolean"
+        })
+      }
+    });
   });
 }

@@ -14,6 +14,7 @@ They run in CI against a freshly built Opencast (see the step "run bruno tests" 
 | `environments/develop.bru`          | Same as `local.bru` for `https://develop.opencast.org`                     |
 | `tests/**/*.bru`                    | One file per request                                                       |
 | `tests/**/folder.bru`               | Folder name and its position in the run (`seq`)                            |
+| `lib/structure.js`                  | Helper for checking the complete structure of a response                   |
 | `test.mp4`                          | Video uploaded by `ingest` (track, attachment) and `api_events` (track)    |
 | `catalog.xml`                       | Dublin Core episode catalog uploaded by `ingest`                           |
 | `mediapackage.zip`                  | Zipped media package for `addZippedMediaPackage` (only a `manifest.xml`)   |
@@ -76,6 +77,30 @@ delete it. `ingest` and `agents` are longer step-by-step flows.
 
 Each folder describes its structure and where new requests go in the `docs` block of its `folder.bru`, which
 the Bruno app shows in the folder's **Docs** tab.
+
+### Checking Responses
+
+Every test checks:
+
+- the exact status code
+- the content type
+- the complete structure of the response, with `checkJson` or `checkXml` from `lib/structure.js`
+
+```js
+tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      total: "integer",
+      results: [{ id: "string", "description?": "string", tags: listOf("string") }]
+    });
+  });
+}
+```
+
+A missing or additional field and a changed type fail the test. `?` marks an optional field, a list in `[ ]` must
+not be empty, and `listOf` also accepts an empty one. The comments in `lib/structure.js` describe the other helpers.
 
 ### Rules
 

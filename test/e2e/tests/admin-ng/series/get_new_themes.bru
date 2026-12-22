@@ -12,4 +12,13 @@ get {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, mapOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), mapOf({ name: "string", description: "string" }));
+  });
 }

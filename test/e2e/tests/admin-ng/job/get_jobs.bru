@@ -12,14 +12,36 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
   test("Jobs response should have results and counters", function() {
     const body = res.getBody();
     expect(body.results).to.be.an('array');
     expect(body.count).to.be.a('number');
     expect(body.total).to.be.a('number');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      results: listOf({
+        id: "integer",
+        type: "string",
+        operation: "string",
+        status: "string",
+        submitted: "string",
+        started: "string",
+        creator: "string",
+        processingHost: "string",
+        processingNode: "string"
+      }),
+      count: "integer",
+      total: "integer",
+      offset: "integer",
+      limit: "integer"
+    });
   });
 }

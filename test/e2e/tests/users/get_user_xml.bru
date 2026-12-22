@@ -12,13 +12,38 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains xml
+  res.headers["content-type"]: contains application/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("User XML response should contain the username", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.include("<username>" + bru.getVar("uUsername") + "</username>");
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      user
+        username
+        name
+        provider
+        manageable
+        roles
+          role
+            name
+            description?
+            organization-id
+            type
+        organization id
+          name
+          servers
+            server port name
+          adminRole
+          anonymousRole
+          properties
+            property key`);
   });
 }

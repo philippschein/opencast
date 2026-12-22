@@ -12,11 +12,28 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Event workflows response should be an object", function() {
     expect(res.getBody()).to.be.an('object');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      results: [{
+        id: "integer",
+        title: "string",
+        status: "string",
+        submitted: "string",
+        submitter: "string",
+        submitterName: "string",
+        submitterEmail: "string"
+      }],
+      count: "integer"
+    });
   });
 }

@@ -12,13 +12,36 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, oneOrList } = require("./lib/structure.js");
+
   test("Workflow definition by ID should be the noop definition", function() {
     const body = res.getBody();
     expect(body.definition).to.be.an('object');
     expect(body.definition.id).to.equal('noop');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      definition: {
+        id: "string",
+        title: "string",
+        tags: "string",
+        roles: "string",
+        displayOrder: "integer",
+        operations: {
+          operation: oneOrList({
+            id: "string",
+            "fail-on-error": "boolean",
+            "max-attempts": "integer",
+            "retry-strategy": "string"
+          })
+        },
+        "state-mappings": "string"
+      }
+    });
   });
 }

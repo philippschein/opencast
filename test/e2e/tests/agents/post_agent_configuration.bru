@@ -16,14 +16,25 @@ body:form-urlencoded {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains text/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Set capture agent configuration should succeed and return XML details", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.match(/<(ns2:)?properties-response/);
     expect(body).to.include("capture.device.names");
     expect(body).to.include("camera,screen");
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      properties-response
+        properties
+          item key
+            value`);
   });
 }

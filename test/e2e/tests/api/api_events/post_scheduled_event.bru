@@ -53,12 +53,20 @@ script:post-response {
 assert {
   res.status: eq 201
   res.body.identifier: isString
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
+  res.headers.location: contains /api/events/
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Create scheduled event response should have correct types", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
     expect(body.identifier).to.be.a('string');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { identifier: "string" });
   });
 }

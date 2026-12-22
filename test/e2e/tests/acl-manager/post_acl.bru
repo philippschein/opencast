@@ -17,7 +17,7 @@ body:form-urlencoded {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 script:pre-request {
@@ -26,6 +26,8 @@ script:pre-request {
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Created ACL should have correct structure", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
@@ -33,6 +35,15 @@ tests {
     expect(body.name).to.equal(bru.getVar("aclManagerName"));
     expect(body.acl).to.be.an('object');
     expect(body.acl.ace).to.be.an('array');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      id: "integer",
+      name: "string",
+      organizationId: "string",
+      acl: { ace: [{ role: "string", action: "string", allow: "boolean" }] }
+    });
   });
 }
 

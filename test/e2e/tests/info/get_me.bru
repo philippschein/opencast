@@ -12,10 +12,12 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, mapOf } = require("./lib/structure.js");
+
   test("Current user info should have correct structure", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
@@ -24,5 +26,20 @@ tests {
     expect(body.org).to.be.an('object');
     expect(body.org.id).to.be.a('string');
     expect(body.roles).to.be.an('array');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      org: {
+        anonymousRole: "string",
+        name: "string",
+        adminRole: "string",
+        id: "string",
+        properties: mapOf("string")
+      },
+      roles: ["string"],
+      userRole: "string",
+      user: { provider: "string", name: "string", username: "string" }
+    });
   });
 }

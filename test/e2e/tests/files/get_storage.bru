@@ -12,10 +12,12 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Storage report should have correct types", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
@@ -23,5 +25,9 @@ tests {
     expect(body.usable).to.be.a('number');
     expect(body.size).to.be.a('number');
     expect(body.used).to.be.a('number');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { size: "integer", usable: "integer", used: "integer", summary: "string" });
   });
 }

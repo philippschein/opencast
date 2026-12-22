@@ -12,14 +12,27 @@ get {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains application/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Get capture agent details in XML should return valid XML details", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.match(/<(ns2:)?agent-state-update/);
     expect(body).to.include("test-agent-bruno");
     expect(body).to.include("offline");
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      agent-state-update
+        name
+        state
+        url
+        time-since-last-update
+        capabilities`);
   });
 }

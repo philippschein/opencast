@@ -16,4 +16,13 @@ assert {
   res.body.name: isString
   res.body.adminRole: isString
   res.body.anonymousRole: isString
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { adminRole: "string", anonymousRole: "string", id: "string", name: "string" });
+  });
 }

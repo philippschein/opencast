@@ -12,13 +12,24 @@ get {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains text/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Get capture agent capabilities XML should succeed", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.match(/<(ns2:)?properties-response/);
     expect(body).to.include("capture.device.names");
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      properties-response
+        properties
+          item key
+            value`);
   });
 }

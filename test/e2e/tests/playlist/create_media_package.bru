@@ -12,7 +12,7 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains xml
+  res.headers["content-type"]: contains text/xml
 }
 
 script:post-response {
@@ -25,6 +25,8 @@ script:post-response {
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Create MediaPackage should return a valid XML mediapackage", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
@@ -34,5 +36,14 @@ tests {
     expect(idMatch).to.not.be.null;
     const id = idMatch[1];
     expect(id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+        metadata
+        attachments
+        publications`);
   });
 }

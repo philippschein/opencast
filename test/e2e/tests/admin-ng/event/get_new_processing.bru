@@ -12,13 +12,30 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
   test("New event processing should list workflows", function() {
     const body = res.getBody();
     expect(body.workflows).to.be.an('array');
     expect(body.workflows[0].id).to.be.a('string');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      workflows: [{
+        id: "string",
+        tags: listOf("string"),
+        title: "string",
+        description: "string",
+        displayOrder: "integer",
+        configuration_panel: "string",
+        configuration_panel_json: "string"
+      }],
+      default_workflow_id: "null|string"
+    });
   });
 }

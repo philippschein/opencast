@@ -12,10 +12,12 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, oneOrList } = require("./lib/structure.js");
+
   test("Services JSON should have wrapped services.service structure", function() {
     const body = res.getBody();
     expect(body.services).to.be.an('object');
@@ -24,5 +26,26 @@ tests {
     expect(first.type).to.be.a('string');
     expect(first.host).to.be.a('string');
     expect(first.path).to.be.a('string');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      services: {
+        service: oneOrList({
+          type: "string",
+          host: "string",
+          path: "string",
+          active: "boolean",
+          online: "boolean",
+          maintenance: "boolean",
+          jobproducer: "boolean",
+          onlinefrom: "string",
+          service_state: "string",
+          state_changed: "string",
+          error_state_trigger: "integer",
+          warning_state_trigger: "integer"
+        })
+      }
+    });
   });
 }

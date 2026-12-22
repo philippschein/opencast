@@ -12,15 +12,27 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Capture agents list should include the test agent", function() {
     const body = res.getBody();
     expect(body.results).to.be.an('array');
     const agent = body.results.find(a => a.Name === bru.getVar("adminNgAgentName"));
     expect(agent).to.exist;
     expect(agent.Status).to.be.a('string');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      results: [{ Status: "string", Name: "string", Update: "string", URL: "string" }],
+      count: "integer",
+      total: "integer",
+      offset: "integer",
+      limit: "integer"
+    });
   });
 }

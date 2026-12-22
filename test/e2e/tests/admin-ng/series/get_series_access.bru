@@ -12,5 +12,26 @@ get {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains application/json
 }
 
+tests {
+  const { checkJson, listOf, mapOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      system_acls: [{ id: "integer", name: "string" }],
+      series_access: {
+        current_acl: "integer",
+        privileges: mapOf({ read: "boolean", write: "boolean" }),
+        acl: [{
+          role: "string",
+          read: "boolean",
+          write: "boolean",
+          actions: listOf("string")
+        }],
+        locked: "boolean"
+      }
+    });
+  });
+}

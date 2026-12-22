@@ -17,9 +17,12 @@ body:form-urlencoded {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Signed URL properties should have correct types", function() {
     if (res.status === 200) {
       const body = res.getBody();
@@ -31,5 +34,9 @@ tests {
         expect(body['valid-until']).to.be.a('string');
       }
     }
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { error: "string" });
   });
 }

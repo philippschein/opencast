@@ -18,7 +18,7 @@ body:multipart-form {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains xml
+  res.headers["content-type"]: contains text/xml
 }
 
 script:post-response {
@@ -27,11 +27,26 @@ script:post-response {
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Add attachment by upload should return augmented mediapackage", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.include("<mediapackage");
     expect(body).to.include("type=\"attachment/notes\"");
     expect(body).to.include("<attachment");
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+        metadata
+        attachments
+          attachment id type
+            mimetype
+            tags
+            url
+        publications`);
   });
 }

@@ -12,12 +12,24 @@ get {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains text/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Get recordings XML list should return valid root", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.match(/<(ns1:)?recording-state-updates/);
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      recording-state-updates
+        recording-state-update?
+          name
+          state
+          time-since-last-update`);
   });
 }

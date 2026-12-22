@@ -12,7 +12,7 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains text
+  res.headers["content-type"]: contains application/openmetrics-text
 }
 
 tests {

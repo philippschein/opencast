@@ -12,12 +12,42 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, oneOrList } = require("./lib/structure.js");
+
   test("Statistics JSON should list service statistics", function() {
     const body = res.getBody();
     expect(body.statistics).to.be.an('object');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      statistics: {
+        service: oneOrList({
+          meanruntime: "integer",
+          meanqueuetime: "integer",
+          finished: "integer",
+          running: "integer",
+          queued: "integer",
+          serviceRegistration: {
+            type: "string",
+            host: "string",
+            path: "string",
+            active: "boolean",
+            online: "boolean",
+            maintenance: "boolean",
+            jobproducer: "boolean",
+            onlinefrom: "string",
+            service_state: "string",
+            state_changed: "string",
+            error_state_trigger: "integer",
+            warning_state_trigger: "integer"
+          }
+        })
+      }
+    });
   });
 }

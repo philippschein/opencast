@@ -16,13 +16,27 @@ body:form-urlencoded {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains xml
+  res.headers["content-type"]: contains application/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("addPar should return the SMIL with a new par element", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.include('<par');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      smil-response
+        entity
+          par id
+        smil baseProfile id version
+          head id
+            meta id name content
+          body id
+            par id`);
   });
 }

@@ -22,14 +22,22 @@ vars:post-response {
 assert {
   res.status: eq 201
   res.body.identifier: isDefined
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
+  res.headers.location: contains /api/series/
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Create series response should have correct types", function() {
     if (res.status === 201) {
       const body = res.getBody();
       expect(body).to.be.an('object');
       expect(body.identifier).to.be.a('string');
     }
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { identifier: "string" });
   });
 }

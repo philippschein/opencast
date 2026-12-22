@@ -12,14 +12,23 @@ get {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Get recording status JSON should return valid details", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
     expect(body['recording-state-update']).to.be.an('object');
     expect(body['recording-state-update'].name).to.equal(bru.getVar('recordingMpId'));
     expect(body['recording-state-update'].state).to.equal('capturing');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      "recording-state-update": { name: "string", state: "string", "time-since-last-update": "integer" }
+    });
   });
 }

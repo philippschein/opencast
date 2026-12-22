@@ -16,9 +16,12 @@ params:path {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Event scheduling properties should have correct types", function() {
     const sched = res.getBody();
     expect(sched).to.be.an('object');
@@ -30,5 +33,9 @@ tests {
     sched.inputs.forEach(function(input) {
       expect(input).to.be.a('string');
     });
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { start: "string", end: "string", agent_id: "string", inputs: ["string"] });
   });
 }

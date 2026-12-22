@@ -12,15 +12,33 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains xml
+  res.headers["content-type"]: contains text/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Encoding profiles list should contain profile elements", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.include('profiles');
     expect(body).to.include('profile');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      profiles
+        profile id
+          name
+          outputmediatype
+          inputmediatype
+          extensions
+            extension key
+          suffixes
+            entry
+              key
+              value
+          jobLoad`);
   });
 }
 

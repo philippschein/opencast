@@ -17,11 +17,38 @@ body:form-urlencoded {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Updated theme should carry the new name", function() {
     const body = res.getBody();
     expect(body.name).to.equal(bru.getVar("adminNgThemeName") + '-edited');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      id: "integer",
+      creationDate: "string",
+      default: "boolean",
+      name: "string",
+      creator: "string",
+      description: "string",
+      bumperActive: "boolean",
+      bumperFile: "string",
+      trailerActive: "boolean",
+      trailerFile: "string",
+      titleSlideActive: "boolean",
+      titleSlideMetadata: "string",
+      titleSlideBackground: "string",
+      licenseSlideActive: "boolean",
+      licenseSlideDescription: "string",
+      licenseSlideBackground: "string",
+      watermarkActive: "boolean",
+      watermarkFile: "string",
+      watermarkPosition: "string"
+    });
   });
 }

@@ -20,12 +20,27 @@ body:form-urlencoded {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: matches ^application/v[0-9.]+\+json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Stopping the workflow should return the updated instance", function() {
     const item = res.getBody();
     expect(item).to.be.an('object');
     expect(item.state).to.be.a('string');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      identifier: "integer",
+      title: "string",
+      description: "string",
+      workflow_definition_identifier: "string",
+      event_identifier: "string",
+      creator: "string",
+      state: "string"
+    });
   });
 }

@@ -12,12 +12,22 @@ get {
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains text/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Static file content should match the uploaded catalog", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.include("dublincore");
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      dublincore
+        title
+        creator`);
   });
 }

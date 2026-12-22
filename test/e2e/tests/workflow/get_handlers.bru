@@ -12,10 +12,12 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Workflow handlers should be an array of operations", function() {
     const body = res.getBody();
     expect(body).to.be.an('array');
@@ -24,5 +26,9 @@ tests {
     expect(handler).to.be.an('object');
     expect(handler.id).to.be.a('string');
     expect(handler.description).to.be.a('string');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{ id: "null|string", description: "null|string" }]);
   });
 }

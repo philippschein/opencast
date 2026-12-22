@@ -16,6 +16,8 @@ body:multipart-form {
 
 assert {
   res.status: eq 201
+  res.headers["content-type"]: contains text/plain
+  res.headers.location: contains /staticfiles/
 }
 
 tests {

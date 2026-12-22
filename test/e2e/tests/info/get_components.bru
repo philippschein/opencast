@@ -12,16 +12,33 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
   test("Components should list REST services", function() {
     const body = res.getBody();
     expect(body.rest).to.be.an('array');
     body.rest.slice(0, 5).forEach(function(svc) {
       expect(svc.path).to.be.a('string');
       expect(svc.description).to.be.a('string');
+    });
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      rest: [{
+        path: "string",
+        docs: "string",
+        description: "string",
+        type: "string",
+        version: "string"
+      }],
+      ui: listOf("any"),
+      engage: "string",
+      admin: "string"
     });
   });
 }

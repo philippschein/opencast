@@ -12,7 +12,15 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, oneOf, oneOrList } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { users: oneOf("empty", { user: oneOrList("any") }) });
+  });
 }
 
 settings {

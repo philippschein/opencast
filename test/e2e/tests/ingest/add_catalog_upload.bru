@@ -18,10 +18,12 @@ body:multipart-form {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains xml
+  res.headers["content-type"]: contains text/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Add catalog by upload should return augmented mediapackage", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
@@ -32,6 +34,23 @@ tests {
     // Extract the catalog URL
     const urlMatch = body.match(/<url>([^<]+?\/catalog\.xml)<\/url>/);
     expect(urlMatch).to.not.be.null;
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+        metadata
+          catalog id type
+            mimetype
+            tags
+            url
+        attachments
+          attachment id type
+            mimetype
+            tags
+            url
+        publications`);
   });
 }
 

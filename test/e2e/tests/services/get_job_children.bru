@@ -12,11 +12,17 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Job children response should have a jobs property", function() {
     expect(res.getBody()).to.have.property('jobs');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { jobs: "string" });
   });
 }

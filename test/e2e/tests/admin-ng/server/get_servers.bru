@@ -12,13 +12,25 @@ get {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson, listOf } = require("./lib/structure.js");
+
   test("Servers response should have results and counters", function() {
     const body = res.getBody();
     expect(body.results).to.be.an('array');
     expect(body.total).to.be.a('number');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      total: "integer",
+      offset: "integer",
+      count: "integer",
+      limit: "integer",
+      results: listOf("any")
+    });
   });
 }

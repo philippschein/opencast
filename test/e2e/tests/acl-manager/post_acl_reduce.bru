@@ -18,14 +18,20 @@ body:form-urlencoded {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Reduced ACL should no longer contain the removed entry", function() {
     const body = res.getBody();
     const aces = Array.isArray(body.ace) ? body.ace : [body.ace];
     expect(aces.length).to.equal(1);
     expect(aces[0].role).to.equal('ROLE_USER');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { ace: [{ role: "string", action: "string", allow: "boolean" }] });
   });
 }

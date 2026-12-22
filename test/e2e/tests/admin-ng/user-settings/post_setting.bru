@@ -17,7 +17,7 @@ body:form-urlencoded {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains json
+  res.headers["content-type"]: contains application/json
 }
 
 script:pre-request {
@@ -26,11 +26,17 @@ script:pre-request {
 }
 
 tests {
+  const { checkJson } = require("./lib/structure.js");
+
   test("Created setting should echo key and value", function() {
     const body = res.getBody();
     expect(body.id).to.be.a('number');
     expect(body.key).to.equal(bru.getVar("adminNgSettingKey"));
     expect(body.value).to.equal('created-by-bruno');
+  });
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { id: "integer", key: "string", value: "string" });
   });
 }
 
