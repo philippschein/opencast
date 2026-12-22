@@ -1,0 +1,28 @@
+meta {
+  name: get_series_elements
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/series/{{internalSeriesId}}/elements.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), ["string"]);
+  });
+
+  test("Series should have the new element", function() {
+    expect(res.getBody()).to.deep.equal(["bruno"]);
+  });
+}

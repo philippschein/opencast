@@ -1,0 +1,19 @@
+meta {
+  name: post_series_acl
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/series/{{internalSeriesId}}/accesscontrol
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  acl: <?xml version="1.0" encoding="UTF-8"?><acl xmlns="http://org.opencastproject.security"><ace><role>ROLE_USER</role><action>write</action><allow>true</allow></ace></acl>
+}
+
+assert {
+  res.status: eq 204
+}

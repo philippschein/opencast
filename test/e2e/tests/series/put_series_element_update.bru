@@ -1,0 +1,19 @@
+meta {
+  name: put_series_element_update
+  type: http
+  seq: 16
+}
+
+put {
+  url: {{baseUrl}}/series/{{internalSeriesId}}/elements/bruno
+  body: text
+  auth: inherit
+}
+
+body:text {
+  Bruno element updated
+}
+
+assert {
+  res.status: eq 204
+}

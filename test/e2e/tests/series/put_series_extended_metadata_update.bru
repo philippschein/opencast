@@ -1,0 +1,19 @@
+meta {
+  name: put_series_extended_metadata_update
+  type: http
+  seq: 22
+}
+
+put {
+  url: {{baseUrl}}/series/{{internalSeriesId}}/extendedMetadata/brunoextended
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  dc: <?xml version="1.0" encoding="UTF-8"?><dublincore xmlns="http://www.opencastproject.org/xsd/1.0/dublincore/" xmlns:dcterms="http://purl.org/dc/terms/"><dcterms:title>Bruno extended metadata updated</dcterms:title></dublincore>
+}
+
+assert {
+  res.status: eq 204
+}

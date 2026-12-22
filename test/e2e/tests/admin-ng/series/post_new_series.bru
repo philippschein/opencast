@@ -1,0 +1,33 @@
+meta {
+  name: post_new_series
+  type: http
+  seq: 25
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/series/new
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  metadata: {"metadata":[{"flavor":"dublincore/series","title":"EVENTS.SERIES.DETAILS.CATALOG.SERIES","fields":[{"id":"title","value":"{{adminNgSeriesTitle}} new"}]}],"options":{},"access":{"acl":{"ace":[{"role":"ROLE_USER","action":"read","allow":true}]}}}
+}
+
+assert {
+  res.status: eq 201
+  res.headers["content-type"]: contains application/json
+  res.headers.location: contains /admin-ng/series/
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), { id: "string", mounted: "boolean" });
+  });
+}
+
+script:post-response {
+  bru.setVar("adminNgSeriesNewId", res.getBody().id);
+}

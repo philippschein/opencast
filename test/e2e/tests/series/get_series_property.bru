@@ -1,0 +1,22 @@
+meta {
+  name: get_series_property
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/series/{{internalSeriesId}}/property/bruno.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  test("Response should be the value of the property", function() {
+    expect(res.getBody()).to.equal("test");
+  });
+}

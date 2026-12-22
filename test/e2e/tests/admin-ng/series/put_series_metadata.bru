@@ -1,0 +1,45 @@
+meta {
+  name: put_series_metadata
+  type: http
+  seq: 14
+}
+
+put {
+  url: {{baseUrl}}/admin-ng/series/{{adminNgSeriesId}}/metadata
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  metadata: [{"flavor":"dublincore/series","title":"Opencast Series DublinCore","fields":[{"id":"description","value":"Bruno description"}]}]
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, listOf, mapOf, oneOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [{
+      flavor: "string",
+      title: "string",
+      fields: [{
+        id: "string",
+        label: "string",
+        value: oneOf(listOf("string"), "string"),
+        type: "string",
+        readOnly: "boolean",
+        required: "boolean",
+        "collection?": mapOf("string"),
+        "translatable?": "boolean"
+      }]
+    }]);
+  });
+
+  test("Series should have the new description", function() {
+    expect(res.getBody()[0].fields.find(field => field.id === "description").value).to.equal("Bruno description");
+  });
+}

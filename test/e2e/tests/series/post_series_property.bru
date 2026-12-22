@@ -1,0 +1,20 @@
+meta {
+  name: post_series_property
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/series/{{internalSeriesId}}/property
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  name: bruno
+  value: test
+}
+
+assert {
+  res.status: eq 204
+}

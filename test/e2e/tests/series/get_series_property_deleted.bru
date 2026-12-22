@@ -1,0 +1,15 @@
+meta {
+  name: get_series_property_deleted
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/series/{{internalSeriesId}}/property/bruno.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

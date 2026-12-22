@@ -1,0 +1,22 @@
+meta {
+  name: get_series_theme_updated
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/series/{{adminNgSeriesId}}/theme.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  test("Series should have the new theme", function() {
+    expect(res.getBody()).to.deep.equal({ [bru.getVar("adminNgSeriesThemeId")]: bru.getVar("adminNgSeriesThemeName") });
+  });
+}

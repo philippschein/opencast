@@ -1,0 +1,58 @@
+meta {
+  name: post_theme
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/themes
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  name: {{adminNgSeriesThemeName}}
+  description: A theme created by the Bruno test suite
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("adminNgSeriesThemeName", "bruno-series-theme-" + Math.floor(Math.random() * 10000000));
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      id: "integer",
+      creationDate: "string",
+      default: "boolean",
+      name: "string",
+      creator: "string",
+      description: "string",
+      bumperActive: "boolean",
+      bumperFile: "string",
+      trailerActive: "boolean",
+      trailerFile: "string",
+      titleSlideActive: "boolean",
+      titleSlideMetadata: "string",
+      titleSlideBackground: "string",
+      licenseSlideActive: "boolean",
+      licenseSlideDescription: "string",
+      licenseSlideBackground: "string",
+      watermarkActive: "boolean",
+      watermarkFile: "string",
+      watermarkPosition: "string"
+    });
+  });
+}
+
+script:post-response {
+  bru.setVar("adminNgSeriesThemeId", res.getBody().id);
+}

@@ -1,0 +1,15 @@
+meta {
+  name: delete_theme
+  type: http
+  seq: 24
+}
+
+delete {
+  url: {{baseUrl}}/admin-ng/themes/{{adminNgSeriesThemeId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}

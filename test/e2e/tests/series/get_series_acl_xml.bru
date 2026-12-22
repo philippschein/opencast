@@ -1,0 +1,29 @@
+meta {
+  name: get_series_acl_xml
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/series/{{internalSeriesId}}/acl.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      acl
+        ace
+          action
+          allow
+          role`);
+  });
+}

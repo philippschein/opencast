@@ -1,0 +1,15 @@
+meta {
+  name: delete_series_element
+  type: http
+  seq: 19
+}
+
+delete {
+  url: {{baseUrl}}/series/{{internalSeriesId}}/elements/bruno
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}

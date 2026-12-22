@@ -1,0 +1,28 @@
+meta {
+  name: get_series_properties
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/series/{{adminNgSeriesId}}/properties
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, mapOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), [mapOf("string")]);
+  });
+
+  test("Series should have the new property", function() {
+    expect(res.getBody()).to.deep.include({ bruno: "test" });
+  });
+}

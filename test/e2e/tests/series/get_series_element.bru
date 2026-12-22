@@ -1,0 +1,22 @@
+meta {
+  name: get_series_element
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/series/{{internalSeriesId}}/elements/bruno
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains series/bruno
+}
+
+tests {
+  test("Response should be the updated element", function() {
+    expect(res.getBody().toString()).to.equal("Bruno element updated");
+  });
+}

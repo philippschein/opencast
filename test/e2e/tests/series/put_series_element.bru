@@ -1,0 +1,20 @@
+meta {
+  name: put_series_element
+  type: http
+  seq: 15
+}
+
+put {
+  url: {{baseUrl}}/series/{{internalSeriesId}}/elements/bruno
+  body: text
+  auth: inherit
+}
+
+body:text {
+  Bruno element
+}
+
+assert {
+  res.status: eq 201
+  res.headers.location: contains /elements/
+}

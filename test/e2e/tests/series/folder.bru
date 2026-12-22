@@ -10,7 +10,7 @@ auth {
 docs {
   # /series
   
-  `post_series` creates a series with a unique title and an ACL (`internalSeriesId`), the next requests read it, and `delete_series` deletes it. Requests that need the series go before `delete_series`, requests with invalid input at the end.
+  `post_series` creates a series with a unique title and an ACL (`internalSeriesId`), and `delete_series` deletes it. The requests in between read the series first, then change its ACL, its properties, its elements and its extended metadata. Requests that need the series go before `delete_series`, requests with invalid input at the end.
   
   `post_series` asks for XML in the `Accept` header, because Opencast labels its XML response with whatever type the client accepts.
 }

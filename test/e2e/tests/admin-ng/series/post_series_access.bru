@@ -1,0 +1,24 @@
+meta {
+  name: post_series_access
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/series/{{adminNgSeriesId}}/access
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  acl: {"acl":{"ace":[{"role":"{{adminNgSeriesRole}}","action":"read","allow":true}]}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:pre-request {
+  // Unique name per run, so no other ACL is the same.
+  bru.setVar("adminNgSeriesRole", "ROLE_BRUNO_SERIES_" + Math.floor(Math.random() * 10000000));
+}

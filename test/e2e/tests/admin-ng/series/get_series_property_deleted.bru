@@ -1,0 +1,15 @@
+meta {
+  name: get_series_property_deleted
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/admin-ng/series/{{adminNgSeriesId}}/property/bruno.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

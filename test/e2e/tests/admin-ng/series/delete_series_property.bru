@@ -1,0 +1,15 @@
+meta {
+  name: delete_series_property
+  type: http
+  seq: 18
+}
+
+delete {
+  url: {{baseUrl}}/admin-ng/series/{{adminNgSeriesId}}/property/bruno
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}

@@ -10,9 +10,17 @@ auth {
 docs {
   # /admin-ng/series
   
-  `post_series` creates a series with a unique title (`adminNgSeriesId`) via `/api/series`, and `post_series_no_acl` one without an ACL (`adminNgSeriesNoAclId`) via `/series`. The series requests read them, and the two delete requests delete them. Requests that need a series go before `delete_series`, requests with invalid input at the end.
+  `post_series` creates a series with a unique title (`adminNgSeriesId`) via `/api/series`, and `post_series_no_acl` one without an ACL (`adminNgSeriesNoAclId`) via `/series`. The next requests read them, then change the ACL, the metadata, the properties and the theme of the first one, and the two delete requests at the end delete both. Two parts have data of their own:
+  
+  - `post_theme` creates a theme (`adminNgSeriesThemeId`) for the theme requests, and `delete_theme` deletes it.
+  - `post_new_series` creates a third series (`adminNgSeriesNewId`), and `post_delete_series` deletes it.
+  
+  Requests that need a series go before `delete_series`, requests with invalid input at the end. The Tobira requests need a connected Tobira instance and don't belong here.
   
   `post_series_no_acl` asks for XML in the `Accept` header, because Opencast labels its XML response with whatever type the client accepts.
   
-  Known bug: `get_series_access_no_acl` fails, because Opencast returns 500 for a series without an ACL.
+  Known bugs:
+  
+  - `get_series_access_no_acl` fails, because Opencast returns 500 for a series without an ACL.
+  - `post_delete_series` fails, because Opencast looks for the series IDs including their quotation marks and never finds a series. The request deletes the series another way.
 }
