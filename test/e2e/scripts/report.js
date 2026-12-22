@@ -136,9 +136,10 @@ function writeAnnotations(requests) {
   const failed = filter(requests, "failed");
   const shown = failed.length > MAX_ANNOTATIONS ? failed.slice(0, MAX_ANNOTATIONS - 1) : failed;
   for (const request of shown) {
-    annotate(request.reasons.join("\n"), {
+    // GitHub leaves out the title in the log, so the name of the request is part of the message.
+    annotate([request.name, ...request.reasons].join("\n"), {
       file: path.relative(process.env.GITHUB_WORKSPACE || process.cwd(), path.resolve(request.file)),
-      title: `Bruno: ${request.name}`
+      title: "Bruno: failed request"
     });
   }
   if (failed.length > shown.length) {
