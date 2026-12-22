@@ -16,6 +16,7 @@ They run in CI against a freshly built Opencast (see the step "run bruno tests" 
 | `tests/**/folder.bru`               | Folder name and its position in the run (`seq`)                            |
 | `lib/structure.js`                  | Helper for checking the complete structure of a response                   |
 | `lib/jobs.js`                       | Helper for waiting until a job is finished                                 |
+| `scripts/report.js`                 | Writes the job summary, error annotations and pull request comment in CI   |
 | `test.mp4`                          | Video uploaded by `ingest` (track, attachment) and `api_events` (track)    |
 |                                     | and by `playlist`, `timelinepreviews`, `videogrid` and `waveform` (track)  |
 | `catalog.xml`                       | Dublin Core episode catalog uploaded by `ingest`                           |
@@ -53,6 +54,17 @@ Any environment variable can be overridden with `--env-var`, for example
 Add `--reporter-html results.html` or `--reporter-junit results.xml` for a report.
 
 The `develop` environment works the same way, but the tests create and delete data on develop.opencast.org.
+
+### Results in CI
+
+After the run, `scripts/report.js` turns the JSON report into:
+
+- a comment on the pull request, which is updated after every run
+- a summary on the page of the workflow run, with the same content
+- error annotations for the failed requests (GitHub shows at most 10, the summary lists all of them)
+
+The comment comes from a second workflow, `.github/workflows/pr-comment-test-results.yml`. GitHub always runs it in the
+version of the default branch, so changes to the comment only take effect after they are merged.
 
 ### Bruno App
 

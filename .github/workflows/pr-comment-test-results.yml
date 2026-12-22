@@ -1,0 +1,68 @@
+name: PRs » Comment with test results
+
+# The test workflow can't comment itself, because it only gets a read-only token for pull requests from forks. This
+# workflow runs after it, always in the version of the default branch and with a token that can comment. So it must
+# not run any code from the pull request, and the downloaded report is untrusted input.
+on:
+  workflow_run:
+    workflows:
+      - Deploy » Opencast
+    types:
+      - completed
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: write
+
+jobs:
+  comment-test-results:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      # For pull requests from forks, the event doesn't contain the number of the pull request. If the pull request
+      # has newer commits by now, nothing is found, and the run for the newest commit writes the comment.
+      - name: find pull request and test report
+        id: find
+        run: |
+          pr="$(gh api --method GET "repos/${GH_REPO}/pulls" -f state=open -f head="${HEAD}" \
+            --jq 'map(select(.head.sha == env.HEAD_SHA)) | .[0].number // empty')"
+          report="$(gh api "repos/${GH_REPO}/actions/runs/${RUN_ID}/artifacts?name=bruno-test-reports" \
+            --jq '.artifacts[0].id // empty')"
+          echo "Pull request: ${pr:-none}, test report: ${report:-none}"
+          echo "pr=${pr}" >> "${GITHUB_OUTPUT}"
+          echo "report=${report}" >> "${GITHUB_OUTPUT}"
+
+      - name: check out the report script
+        if: steps.find.outputs.pr && steps.find.outputs.report
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: test/e2e/scripts
+
+      - name: create or update comment
+        if: steps.find.outputs.pr && steps.find.outputs.report
+        env:
+          PR: ${{ steps.find.outputs.pr }}
+          REPORT_URL: ${{ github.event.workflow_run.html_url }}/artifacts/${{ steps.find.outputs.report }}
+        run: |
+          gh run download "${RUN_ID}" --name bruno-test-reports --dir "${RUNNER_TEMP}/reports"
+          node test/e2e/scripts/report.js "${RUNNER_TEMP}/reports/results.json" --comment > "${RUNNER_TEMP}/comment.md"
+          MARKER="$(head -n 1 "${RUNNER_TEMP}/comment.md")"
+          export MARKER
+          comments="$(gh api --paginate "repos/${GH_REPO}/issues/${PR}/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith(env.MARKER))) | .id')"
+          comment="${comments%%$'\n'*}"
+          if [ -n "${comment}" ]; then
+            gh api --method PATCH "repos/${GH_REPO}/issues/comments/${comment}" \
+              --field body=@"${RUNNER_TEMP}/comment.md" --jq '"Updated \(.html_url)"'
+          else
+            gh api --method POST "repos/${GH_REPO}/issues/${PR}/comments" \
+              --field body=@"${RUNNER_TEMP}/comment.md" --jq '"Created \(.html_url)"'
+          fi

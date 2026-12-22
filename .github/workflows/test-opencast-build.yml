@@ -1,3 +1,4 @@
+# pr-comment-test-results.yml runs after this workflow and refers to it by this name.
 name: Deploy » Opencast
 
 on:
@@ -186,6 +187,7 @@ jobs:
         run: npm ci
 
       - name: run bruno tests
+        id: bruno
         if: matrix.java == 21
         continue-on-error: true
         working-directory: test/e2e
@@ -195,9 +197,11 @@ jobs:
             --env-var searchBaseUrl=http://localhost:8081 \
             --env-var password=opencast \
             --format html --output results.html \
-            --reporter-junit results.xml
+            --reporter-junit results.xml \
+            --reporter-json results.json
 
       - name: upload Bruno test reports
+        id: bruno-reports
         if: always() && matrix.java == 21
         uses: actions/upload-artifact@v7
         with:
@@ -205,6 +209,15 @@ jobs:
           path: |
             test/e2e/results.html
             test/e2e/results.xml
+            test/e2e/results.json
+
+      - name: summarize bruno tests
+        if: always() && (steps.bruno.outcome == 'success' || steps.bruno.outcome == 'failure')
+        continue-on-error: true
+        working-directory: test/e2e
+        env:
+          REPORT_URL: ${{ steps.bruno-reports.outputs.artifact-url }}
+        run: node scripts/report.js results.json
 
       - name: show admin logs
         if: always()
