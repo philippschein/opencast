@@ -6,16 +6,29 @@ meta {
 
 post {
   url: {{baseUrl}}/user-utils/users.json
-  body: multipartForm
+  body: json
   auth: inherit
 }
 
-body:multipart-form {
-  : 
+body:json {
+  [
+    {
+      "username": "{{userUtilsListUsername}}",
+      "password": "123",
+      "name": "Bruno List User",
+      "email": "bruno@example.com",
+      "roles": ["ROLE_USER"]
+    }
+  ]
 }
 
 assert {
-  res.status: eq 200
+  res.status: eq 201
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("userUtilsListUsername", "bruno-test-list-" + Math.floor(Math.random() * 10000000));
 }
 
 settings {

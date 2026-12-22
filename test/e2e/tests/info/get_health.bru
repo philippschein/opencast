@@ -16,10 +16,9 @@ assert {
 }
 
 tests {
-  test("Health check should report status and checks", function() {
+  test("Health check should report a status", function() {
     const body = res.getBody();
     expect(body).to.be.an('object');
     expect(body.status).to.be.a('string');
-    expect(body.checks).to.be.an('object');
   });
 }

@@ -19,7 +19,10 @@ tests {
   test("Workflow handlers should be an array of operations", function() {
     const body = res.getBody();
     expect(body).to.be.an('array');
-    expect(body[0].id).to.be.a('string');
-    expect(body[0].description).to.be.a('string');
+    // Some handlers have no id and description, and the order changes with every start.
+    const handler = body.find(h => h.id);
+    expect(handler).to.be.an('object');
+    expect(handler.id).to.be.a('string');
+    expect(handler.description).to.be.a('string');
   });
 }

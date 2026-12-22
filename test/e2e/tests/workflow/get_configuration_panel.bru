@@ -5,9 +5,13 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/workflow
+  url: {{baseUrl}}/workflow/configurationPanel?definitionId=noop
   body: none
   auth: inherit
+}
+
+params:query {
+  definitionId: noop
 }
 
 assert {

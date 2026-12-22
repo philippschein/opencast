@@ -1,0 +1,15 @@
+meta {
+  name: delete_user_list
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/user-utils/{{userUtilsListUsername}}.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

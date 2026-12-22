@@ -1,17 +1,24 @@
 meta {
-  name: post_stats 
+  name: post_stats
   type: http
   seq: 1
 }
 
-get {
+post {
   url: {{baseUrl}}/tobira/stats
-  body: none
+  body: json
   auth: inherit
 }
 
+body:json {
+  {
+    "num_realms": 1,
+    "num_blocks": 1
+  }
+}
+
 assert {
-  res.status: eq 200
+  res.status: eq 204
 }
 
 settings {

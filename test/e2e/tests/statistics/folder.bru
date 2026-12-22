@@ -10,5 +10,5 @@ auth {
 docs {
   # /statistics
   
-  Only reads providers, time series and the write duration. New read requests go at the end.
+  `get_providers` reads the providers. The other requests are invalid: `get_timeseries_invalid` asks for an unknown provider and `get_write_duration_invalid` sends no parameters. Valid ones need a statistics provider or an InfluxDB. New read requests go before the invalid ones.
 }

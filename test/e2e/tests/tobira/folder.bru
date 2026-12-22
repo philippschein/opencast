@@ -10,5 +10,5 @@ auth {
 docs {
   # /tobira
   
-  Only reads the version, statistics and harvest data. New read requests go at the end.
+  `post_stats` sends statistics as Tobira does, and `get_stats` reads them. This overwrites the statistics of a connected Tobira until it sends new ones; Opencast cannot delete them, and an instance registered with the adopter server forwards them there. The other requests only read. New read requests go at the end.
 }

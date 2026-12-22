@@ -1,17 +1,17 @@
 meta {
-  name: get_writeDuration
+  name: get_write_duration_invalid
   type: http
   seq: 3
 }
 
 get {
   url: {{baseUrl}}/statistics/writeDuration
-  body: multipartForm
+  body: none
   auth: inherit
 }
 
 assert {
-  res.status: eq 200
+  res.status: eq 400
 }
 
 settings {

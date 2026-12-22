@@ -1,0 +1,28 @@
+meta {
+  name: get_timeseries_invalid
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/statistics/timeseries/non-existent-provider.json?resourceId=mh_default_org&from=2026-01-01T00:00:00Z&to=2026-01-31T00:00:00Z&resolution=daily&zoneId=UTC
+  body: none
+  auth: inherit
+}
+
+params:query {
+  resourceId: mh_default_org
+  from: 2026-01-01T00:00:00Z
+  to: 2026-01-31T00:00:00Z
+  resolution: daily
+  zoneId: UTC
+}
+
+assert {
+  res.status: eq 404
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
