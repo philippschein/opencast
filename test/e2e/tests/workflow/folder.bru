@@ -10,5 +10,11 @@ auth {
 docs {
   # /workflow
   
-  Only reads workflow definitions, handlers and state mappings. New read requests go before `get_instance_invalid`.
+  The first requests only read workflow definitions, handlers and state mappings. The workflow requests follow:
+  
+  - `create_media_package` and `add_dc_catalog` create the media package (`workflowMediaPackage`, `workflowEventId`), and `post_start` starts a workflow with it (`workflowId`). Its definition is part of the request and consists of three `error-resolution` operations, which pause until they are resumed.
+  - The requests at the first pause read, suspend and update the workflow. `post_resume` takes it to the second pause, `post_replace_and_resume` to the third one, where `post_stop` stops it.
+  - `delete_workflow` deletes the workflow, and `delete_event` the event that Opencast created for it.
+  
+  New read requests go before `create_media_package`, requests that need a paused workflow before `post_resume`, requests with invalid input at the end.
 }

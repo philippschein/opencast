@@ -1,0 +1,58 @@
+meta {
+  name: post_suspend
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/workflow/suspend
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  id: {{workflowId}}
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      workflow id state
+        template
+        title
+        description
+        creator-id
+        organization-id
+        dateCreated
+        mediapackage id start
+          title?
+          media
+          metadata
+            catalog id type
+              mimetype
+              tags
+              url
+          attachments
+          publications
+        operations
+          operation id? template job? state description fail-on-error abortable? continuable? max-attempts failed-attempts execution-host? retry-strategy
+            configurations
+            started?
+            completed?
+            time-in-queue?
+        configurations
+          configuration key
+        mediaPackageId`);
+  });
+
+  test("Workflow should be PAUSED", function() {
+    expect(res.getBody()).to.match(/<wf:workflow [^>]*state="PAUSED"/);
+  });
+}

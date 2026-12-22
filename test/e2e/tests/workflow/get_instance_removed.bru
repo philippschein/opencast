@@ -1,0 +1,15 @@
+meta {
+  name: get_instance_removed
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{baseUrl}}/workflow/instance/{{workflowId}}.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

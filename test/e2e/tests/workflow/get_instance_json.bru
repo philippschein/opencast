@@ -1,0 +1,72 @@
+meta {
+  name: get_instance_json
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/workflow/instance/{{workflowId}}.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      workflow: {
+        id: "integer",
+        state: "string",
+        template: "string",
+        title: "string",
+        description: "string",
+        "creator-id": "string",
+        "organization-id": "string",
+        dateCreated: "string",
+        mediapackage: {
+          id: "string",
+          start: "string",
+          "title?": "string",
+          media: "empty",
+          metadata: {
+            catalog: { id: "string", type: "string", mimetype: "string", tags: "empty", url: "string" }
+          },
+          attachments: "empty",
+          publications: "empty"
+        },
+        operations: {
+          operation: [{
+            "id?": "integer",
+            template: "string",
+            "job?": "integer",
+            state: "string",
+            description: "string",
+            "fail-on-error": "boolean",
+            "abortable?": "boolean",
+            "continuable?": "boolean",
+            "max-attempts": "integer",
+            "failed-attempts": "integer",
+            "execution-host?": "string",
+            "retry-strategy": "string",
+            configurations: "empty",
+            "started?": "integer",
+            "completed?": "integer",
+            "time-in-queue?": "integer"
+          }]
+        },
+        configurations: { configuration: { key: "string", $: "string" } },
+        mediaPackageId: "string"
+      }
+    });
+  });
+
+  test("Workflow should be paused", function() {
+    expect(res.getBody().workflow.state).to.equal("PAUSED");
+  });
+}

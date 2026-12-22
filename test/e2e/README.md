@@ -111,6 +111,8 @@ next request reads the job and checks that it is `FINISHED` (see `waveform/creat
 `waveform/get_waveform_job.bru`). A track needs its duration and streams before a job can use it, so the media
 folders inspect it first.
 
+A request that starts or resumes a workflow with a pause waits with `waitForPause` (see `workflow/post_start.bru`).
+
 ### Rules
 
 - Every folder deletes what it creates, so repeated runs do not leave data behind.

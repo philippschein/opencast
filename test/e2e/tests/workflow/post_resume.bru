@@ -1,0 +1,60 @@
+meta {
+  name: post_resume
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/workflow/resume
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  id: {{workflowId}}
+  properties: retryStrategy=RETRY
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      workflow id state
+        template
+        title
+        description
+        creator-id
+        organization-id
+        dateCreated
+        mediapackage id start
+          title?
+          media
+          metadata
+            catalog id type
+              mimetype
+              tags
+              url
+          attachments
+          publications
+        operations
+          operation id? template job? state description fail-on-error abortable? continuable? max-attempts failed-attempts execution-host? retry-strategy
+            configurations
+            started?
+            completed?
+            time-in-queue?
+        configurations
+          configuration key
+        mediaPackageId`);
+  });
+}
+
+script:post-response {
+  const { waitForPause } = require("./lib/jobs.js");
+  await waitForPause(require("axios"), bru, bru.getVar("workflowId"), 1);
+}

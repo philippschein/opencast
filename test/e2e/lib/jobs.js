@@ -27,4 +27,17 @@ async function waitForWorkflows(axios, bru, eventId) {
   }
 }
 
-module.exports = { waitForJob, waitForWorkflows };
+// Waits until an operation of a workflow pauses, for at most 60 seconds. The first operation has the number 0:
+//   await waitForPause(require("axios"), bru, bru.getVar("workflowId"), 0);
+async function waitForPause(axios, bru, workflowId, operation) {
+  const url = `${bru.getEnvVar("baseUrl")}/workflow/instance/${workflowId}.json`;
+  const auth = { username: bru.getEnvVar("username"), password: bru.getEnvVar("password") };
+  for (let i = 0; i < 120; i++) {
+    const response = await axios.get(url, { auth });
+    const operations = [].concat(response.data.workflow.operations.operation);
+    if (["PAUSED", "FAILED"].includes(operations[operation].state)) break;
+    await bru.sleep(500);
+  }
+}
+
+module.exports = { waitForJob, waitForWorkflows, waitForPause };

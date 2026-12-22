@@ -1,0 +1,49 @@
+meta {
+  name: add_dc_catalog
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/ingest/addDCCatalog
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  flavor: dublincore/episode
+  mediaPackage: {{workflowMediaPackage}}
+  dublinCore: <?xml version="1.0" encoding="UTF-8"?><dublincore xmlns="http://www.opencastproject.org/xsd/1.0/dublincore/" xmlns:dcterms="http://purl.org/dc/terms/"><dcterms:title>{{workflowEventTitle}}</dcterms:title></dublincore>
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+script:pre-request {
+  // Unique name per run so leftovers from earlier runs cause no conflict.
+  bru.setVar("workflowEventTitle", "Bruno Workflow Event " + Math.floor(Math.random() * 10000000));
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+        metadata
+          catalog id type
+            mimetype
+            tags
+            url
+        attachments
+        publications`);
+  });
+}
+
+script:post-response {
+  bru.setVar("workflowMediaPackage", res.getBody());
+  bru.setVar("workflowEventId", res.getBody().match(/<mediapackage[^>]* id="([^"]+)"/)[1]);
+}

@@ -1,0 +1,55 @@
+meta {
+  name: get_mediapackage_instances_xml
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/workflow/mediaPackage/{{workflowEventId}}/instances.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      workflows
+        workflow id state
+          template
+          title
+          description
+          creator-id
+          organization-id
+          dateCreated
+          mediapackage id start
+            title?
+            media
+            metadata
+              catalog id type
+                mimetype
+                tags
+                url
+            attachments
+            publications
+          operations
+            operation id? template job? state description fail-on-error abortable? continuable? max-attempts failed-attempts execution-host? retry-strategy
+              configurations
+              started?
+              completed?
+              time-in-queue?
+          configurations
+            configuration key
+          mediaPackageId`);
+  });
+
+  test("Response should be the workflow of this folder", function() {
+    expect(res.getBody()).to.match(new RegExp(`<wf:workflow [^>]*id="${bru.getVar("workflowId")}"`));
+  });
+}

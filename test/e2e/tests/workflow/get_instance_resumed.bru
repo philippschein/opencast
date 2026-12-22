@@ -1,0 +1,62 @@
+meta {
+  name: get_instance_resumed
+  type: http
+  seq: 24
+}
+
+get {
+  url: {{baseUrl}}/workflow/instance/{{workflowId}}.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      workflow id state
+        template
+        title
+        description
+        creator-id
+        organization-id
+        dateCreated
+        mediapackage id start
+          title?
+          media
+          metadata
+            catalog id type
+              mimetype
+              tags
+              url
+          attachments
+          publications
+        operations
+          operation id? template job? state description fail-on-error abortable? continuable? max-attempts failed-attempts execution-host? retry-strategy
+            configurations
+            started?
+            completed?
+            time-in-queue?
+        configurations
+          configuration key
+        mediaPackageId`);
+  });
+
+  test("Workflow should have reached the second pause", function() {
+    expect(res.getBody().match(/<wf:operation [^>]*state="\w+"/g).map(o => o.match(/state="(\w+)"/)[1])).to.deep.equal(["SUCCEEDED", "PAUSED", "INSTANTIATED"]);
+  });
+}
+
+script:post-response {
+  // The media package of the workflow without its catalog, as a document of its own.
+  bru.setVar("workflowReplacement", res.getBody()
+    .match(/<mp:mediapackage [\s\S]*<\/mp:mediapackage>/)[0]
+    .replace("<mp:mediapackage ", '<mp:mediapackage xmlns:mp="http://mediapackage.opencastproject.org" ')
+    .replace(/<mp:catalog [\s\S]*<\/mp:catalog>/, ""));
+}
