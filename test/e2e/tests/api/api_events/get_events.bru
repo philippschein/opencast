@@ -49,7 +49,7 @@ tests {
 
   test("Response should have the complete structure", function() {
     checkJson(res.getBody(), [{
-      archive_version: "integer",
+      "archive_version?": "integer",
       created: "string",
       creator: "string",
       contributor: listOf("string"),

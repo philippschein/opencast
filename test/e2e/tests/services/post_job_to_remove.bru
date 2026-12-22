@@ -1,0 +1,52 @@
+meta {
+  name: post_job_to_remove
+  type: http
+  seq: 28
+}
+
+post {
+  url: {{baseUrl}}/services/job
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  jobType: org.opencastproject.nop
+  host: {{baseUrl}}
+  operation: NopTest
+  payload: bruno
+  start: false
+  jobLoad: 0.1
+  arg: bruno
+}
+
+assert {
+  res.status: eq 201
+  res.headers["content-type"]: contains text/xml
+  res.headers.location: contains /services/job/
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      job id version type status
+        creator
+        organization
+        url
+        operation
+        args
+          arg
+        processingHost
+        queueTime
+        runTime
+        payload
+        dispatchable
+        jobLoad`);
+  });
+}
+
+script:post-response {
+  bru.setVar("servicesRemoveJobId", res.getBody().match(/<(?:\w+:)?job[^>]* id="(\d+)"/)[1]);
+}

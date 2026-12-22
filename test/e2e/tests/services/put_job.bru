@@ -1,0 +1,19 @@
+meta {
+  name: put_job
+  type: http
+  seq: 24
+}
+
+put {
+  url: {{baseUrl}}/services/job/{{servicesOwnJobId}}.xml
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  job: {{servicesEditedJob}}
+}
+
+assert {
+  res.status: eq 204
+}

@@ -1,0 +1,35 @@
+meta {
+  name: get_hosts_xml
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/services/hosts.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      hosts
+        host
+          base_url
+          address
+          node_name
+          memory
+          cores
+          max_load
+          online
+          active
+          maintenance`);
+  });
+}

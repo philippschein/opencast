@@ -1,0 +1,42 @@
+meta {
+  name: get_services_xml
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/services/services.xml?serviceType=org.opencastproject.workflow
+  body: none
+  auth: inherit
+}
+
+params:query {
+  serviceType: org.opencastproject.workflow
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      services
+        service
+          type
+          host
+          path
+          active
+          online
+          maintenance
+          jobproducer
+          onlinefrom
+          service_state
+          state_changed
+          error_state_trigger
+          warning_state_trigger`);
+  });
+}

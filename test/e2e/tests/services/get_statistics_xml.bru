@@ -1,0 +1,39 @@
+meta {
+  name: get_statistics_xml
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/services/statistics.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      statistics
+        service meanruntime meanqueuetime finished running queued
+          serviceRegistration
+            type
+            host
+            path
+            active
+            online
+            maintenance
+            jobproducer
+            onlinefrom
+            service_state
+            state_changed
+            error_state_trigger
+            warning_state_trigger`);
+  });
+}

@@ -1,0 +1,15 @@
+meta {
+  name: get_job_removed
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{baseUrl}}/services/job/{{servicesRemoveJobId}}.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

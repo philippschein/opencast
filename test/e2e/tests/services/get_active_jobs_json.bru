@@ -1,0 +1,55 @@
+meta {
+  name: get_active_jobs_json
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/services/activeJobs.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, oneOf, oneOrList } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), {
+      jobs: {
+        job: oneOrList({
+          id: "integer",
+          version: "integer",
+          type: "string",
+          status: "string",
+          creator: "string",
+          organization: "string",
+          url: "string",
+          operation: "string",
+          args: oneOf("empty", { arg: "any" }),
+          "createdHost?": "string",
+          "processingHost?": "string",
+          queueTime: "integer",
+          runTime: "integer",
+          "dateCreated?": "string",
+          "dateStarted?": "string",
+          "dateCompleted?": "string",
+          "parentJobId?": "integer",
+          "rootJobId?": "integer",
+          "payload?": "any",
+          dispatchable: "boolean",
+          jobLoad: "number"
+        })
+      }
+    });
+  });
+
+  test("Response should contain the job of this folder", function() {
+    const ids = [].concat(res.getBody().jobs.job).map(job => String(job.id));
+    expect(ids).to.include(bru.getVar("servicesOwnJobId"));
+  });
+}
