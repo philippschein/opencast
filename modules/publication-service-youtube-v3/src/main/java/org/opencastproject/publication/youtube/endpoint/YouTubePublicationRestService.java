@@ -31,6 +31,7 @@ import org.opencastproject.job.api.Job;
 import org.opencastproject.job.api.JobProducer;
 import org.opencastproject.mediapackage.Attachment;
 import org.opencastproject.mediapackage.MediaPackage;
+import org.opencastproject.mediapackage.MediaPackageException;
 import org.opencastproject.mediapackage.MediaPackageParser;
 import org.opencastproject.mediapackage.Track;
 import org.opencastproject.publication.api.YouTubePublicationService;
@@ -129,7 +130,10 @@ public class YouTubePublicationRestService extends AbstractJobProducerEndpoint {
       },
       responses = {
           @RestResponse(responseCode = SC_OK, description = "An XML representation of the publication job"),
-          @RestResponse(responseCode = SC_BAD_REQUEST, description = "elementId does not reference a track")
+          @RestResponse(
+              responseCode = SC_BAD_REQUEST,
+              description = "mediapackage is not valid or elementId does not reference a track"
+          )
       }
   )
   public Response publish(
@@ -138,25 +142,36 @@ public class YouTubePublicationRestService extends AbstractJobProducerEndpoint {
       @FormParam("thumbnailId") final String thumbnailId,
       @FormParam("captionIds") final String captionIds
   ) {
+    if (StringUtils.isBlank(mediaPackageXml)) {
+      return badRequest("The 'mediapackage' parameter is required");
+    }
+    if (StringUtils.isBlank(elementId)) {
+      return badRequest("The 'elementId' parameter is required");
+    }
+    final MediaPackage mediapackage;
+    try {
+      mediapackage = MediaPackageParser.getFromXml(mediaPackageXml);
+    } catch (MediaPackageException e) {
+      logger.debug("Unable to parse the 'mediapackage' parameter", e);
+      return badRequest("Unable to parse the 'mediapackage' parameter");
+    }
+    final Track track = mediapackage.getTrack(elementId);
+    if (track == null) {
+      return badRequest("The 'elementId' parameter does not reference a track of the media package");
+    }
     final Job job;
     try {
-      final MediaPackage mediapackage = MediaPackageParser.getFromXml(mediaPackageXml);
-      final Track track = mediapackage.getTrack(elementId);
       final Attachment thumbnail = (Attachment) mediapackage.getElementById(thumbnailId);
-      if (track != null) {
-        final List<Track> captions = new ArrayList<>();
-        if (StringUtils.isNotBlank(captionIds)) {
-          for (String captionId : StringUtils.split(captionIds, ",")) {
-            final Track caption = mediapackage.getTrack(captionId.trim());
-            if (caption != null) {
-              captions.add(caption);
-            }
+      final List<Track> captions = new ArrayList<>();
+      if (StringUtils.isNotBlank(captionIds)) {
+        for (String captionId : StringUtils.split(captionIds, ",")) {
+          final Track caption = mediapackage.getTrack(captionId.trim());
+          if (caption != null) {
+            captions.add(caption);
           }
         }
-        job = service.publish(mediapackage, track, thumbnail, captions);
-      } else {
-        return badRequest();
       }
+      job = service.publish(mediapackage, track, thumbnail, captions);
     } catch (Exception e) {
       logger.warn("Error publishing element '{}' to YouTube", elementId, e);
       return serverError();
@@ -175,13 +190,23 @@ public class YouTubePublicationRestService extends AbstractJobProducerEndpoint {
           @RestParameter(name = "mediapackage", isRequired = true, description = "The mediapackage", type = Type.TEXT)
       },
       responses = {
-          @RestResponse(responseCode = SC_OK, description = "An XML representation of the retraction job")
+          @RestResponse(responseCode = SC_OK, description = "An XML representation of the retraction job"),
+          @RestResponse(responseCode = SC_BAD_REQUEST, description = "mediapackage is not valid")
       }
   )
   public Response retract(@FormParam("mediapackage") final String mediaPackageXml) {
+    if (StringUtils.isBlank(mediaPackageXml)) {
+      return badRequest("The 'mediapackage' parameter is required");
+    }
+    final MediaPackage mediapackage;
+    try {
+      mediapackage = MediaPackageParser.getFromXml(mediaPackageXml);
+    } catch (MediaPackageException e) {
+      logger.debug("Unable to parse the 'mediapackage' parameter", e);
+      return badRequest("Unable to parse the 'mediapackage' parameter");
+    }
     final Job job;
     try {
-      final MediaPackage mediapackage = MediaPackageParser.getFromXml(mediaPackageXml);
       job = service.retract(mediapackage);
     } catch (Exception e) {
       logger.warn("Unable to retract mediapackage '{}' from YouTube", mediaPackageXml, e);
