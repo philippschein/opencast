@@ -1,0 +1,19 @@
+meta {
+  name: get_asset_not_modified
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/assets/assets/{{assetsEventId}}/{{assetsCatalogId}}/0/dublincore.xml
+  body: none
+  auth: inherit
+}
+
+headers {
+  If-None-Match: {{assetsCatalogDigest}}
+}
+
+assert {
+  res.status: eq 304
+}

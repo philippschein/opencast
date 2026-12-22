@@ -1,0 +1,19 @@
+meta {
+  name: get_element_file_not_modified
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/files/mediapackage/{{filesMediaPackageId}}/element-1/catalog.xml
+  body: none
+  auth: inherit
+}
+
+headers {
+  If-None-Match: {{filesElementDigest}}
+}
+
+assert {
+  res.status: eq 304
+}

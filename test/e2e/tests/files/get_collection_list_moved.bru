@@ -1,0 +1,22 @@
+meta {
+  name: get_collection_list_moved
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{baseUrl}}/files/list/bruno-test.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  test("Collection should be empty", function() {
+    expect(res.getBody()).to.deep.equal([]);
+  });
+}

@@ -1,0 +1,19 @@
+meta {
+  name: post_workflow_properties
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/assets/{{assetsEventId}}/workflowProperties
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  properties: {"bruno":"true"}
+}
+
+assert {
+  res.status: eq 204
+}

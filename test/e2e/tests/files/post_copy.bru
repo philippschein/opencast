@@ -1,0 +1,22 @@
+meta {
+  name: post_copy
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/files/copy/bruno-test/catalog.xml/{{filesMediaPackageId}}/element-3/copied.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  test("Response should be the URI of the file", function() {
+    expect(res.getBody()).to.equal(bru.getEnvVar("baseUrl") + `/files/mediapackage/${bru.getVar("filesMediaPackageId")}/element-3/copied.xml`);
+  });
+}

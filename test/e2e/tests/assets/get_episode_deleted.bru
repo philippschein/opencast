@@ -1,0 +1,15 @@
+meta {
+  name: get_episode_deleted
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/assets/episode/{{assetsEventId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 404
+}

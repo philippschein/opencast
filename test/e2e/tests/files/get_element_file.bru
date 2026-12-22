@@ -1,0 +1,28 @@
+meta {
+  name: get_element_file
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/files/mediapackage/{{filesMediaPackageId}}/element-1/catalog.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+  res.headers["content-disposition"]: contains filename=catalog.xml
+  res.headers.etag: isDefined
+}
+
+tests {
+  test("Response should be the uploaded catalog", function() {
+    expect(res.getBody()).to.include("<dublincore");
+  });
+}
+
+script:post-response {
+  bru.setVar("filesElementDigest", res.getHeader("etag").replace(/"/g, ""));
+}

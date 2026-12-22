@@ -1,0 +1,45 @@
+meta {
+  name: post_move_by_id
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/assets/moveById
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  id: {{assetsEventId}}
+  target: local-filesystem
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      job id version type status
+        creator
+        organization
+        url
+        operation
+        args
+          arg
+        queueTime
+        runTime
+        dispatchable
+        jobLoad`);
+  });
+}
+
+script:post-response {
+  const { waitForJob } = require("./lib/jobs.js");
+  bru.setVar("assetsMoveJobId", await waitForJob(require("axios"), bru, res.getBody()));
+}

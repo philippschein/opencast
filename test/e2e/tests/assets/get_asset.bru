@@ -1,0 +1,23 @@
+meta {
+  name: get_asset
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/assets/assets/{{assetsEventId}}/{{assetsCatalogId}}/0/dublincore.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+  res.headers["content-disposition"]: contains filename=dublincore.xml
+}
+
+tests {
+  test("Response should be the catalog of this folder", function() {
+    expect(res.getBody()).to.include(bru.getVar("assetsEventTitle"));
+  });
+}

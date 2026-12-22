@@ -1,0 +1,22 @@
+meta {
+  name: get_element_uri
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/files/uri/{{filesMediaPackageId}}/element-1
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  test("Response should be the URI of the file", function() {
+    expect(res.getBody()).to.equal(bru.getEnvVar("baseUrl") + `/files/mediapackage/${bru.getVar("filesMediaPackageId")}/element-1/catalog.xml`);
+  });
+}

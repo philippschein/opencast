@@ -1,0 +1,22 @@
+meta {
+  name: get_element
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/files/mediapackage/{{filesMediaPackageId}}/element-1
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  test("Response should be the uploaded catalog", function() {
+    expect(res.getBody()).to.include("<dublincore");
+  });
+}

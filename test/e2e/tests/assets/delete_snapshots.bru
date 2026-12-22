@@ -1,0 +1,15 @@
+meta {
+  name: delete_snapshots
+  type: http
+  seq: 18
+}
+
+delete {
+  url: {{baseUrl}}/assets/delete/{{assetsEventId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 204
+}

@@ -1,0 +1,22 @@
+meta {
+  name: get_workflow_properties
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/assets/{{assetsEventId}}/workflowProperties.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  test("Response should be the new workflow properties", function() {
+    expect(res.getBody()).to.deep.equal({ bruno: "true" });
+  });
+}

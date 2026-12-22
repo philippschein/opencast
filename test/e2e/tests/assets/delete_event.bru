@@ -1,0 +1,28 @@
+meta {
+  name: delete_event
+  type: http
+  seq: 20
+}
+
+delete {
+  url: {{baseUrl}}/admin-ng/event/{{assetsEventId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+script:post-response {
+  // Opencast can't delete an event without a snapshot. As long as that is the case, store one again first.
+  if (res.getStatus() !== 200) {
+    const axios = require("axios");
+    const baseUrl = bru.getEnvVar("baseUrl");
+    const auth = { username: bru.getEnvVar("username"), password: bru.getEnvVar("password") };
+    const headers = { "Content-Type": "application/x-www-form-urlencoded" };
+    const mediaPackage = `<mediapackage xmlns="http://mediapackage.opencastproject.org" id="${bru.getVar("assetsEventId")}"/>`;
+    await axios.post(baseUrl + "/assets/snapshot", "mediapackage=" + encodeURIComponent(mediaPackage), { auth, headers });
+    await axios.delete(baseUrl + "/admin-ng/event/" + bru.getVar("assetsEventId"), { auth });
+  }
+}

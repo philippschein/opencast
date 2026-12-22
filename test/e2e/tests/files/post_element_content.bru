@@ -1,0 +1,26 @@
+meta {
+  name: post_element_content
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/files/mediapackage/{{filesMediaPackageId}}/element-2/note.txt
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  content: Bruno note
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/html
+}
+
+tests {
+  test("Response should be the URI of the file", function() {
+    expect(res.getBody()).to.equal(bru.getEnvVar("baseUrl") + `/files/mediapackage/${bru.getVar("filesMediaPackageId")}/element-2/note.txt`);
+  });
+}

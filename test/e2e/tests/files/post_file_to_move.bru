@@ -1,0 +1,26 @@
+meta {
+  name: post_file_to_move
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/files/collection/bruno-test
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  file: @file(catalog.xml)
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/html
+}
+
+tests {
+  test("Response should be the URI of the file", function() {
+    expect(res.getBody()).to.equal(bru.getEnvVar("baseUrl") + `/files/collection/bruno-test/catalog.xml`);
+  });
+}

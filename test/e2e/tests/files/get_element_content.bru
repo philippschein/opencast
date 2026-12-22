@@ -1,0 +1,22 @@
+meta {
+  name: get_element_content
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/files/mediapackage/{{filesMediaPackageId}}/element-2/note.txt
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/plain
+}
+
+tests {
+  test("Response should be the stored text", function() {
+    expect(res.getBody()).to.equal("Bruno note");
+  });
+}

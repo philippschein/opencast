@@ -1,0 +1,22 @@
+meta {
+  name: get_element_moved
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{baseUrl}}/files/mediapackage/{{filesMediaPackageId}}/element-4/moved.xml
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  test("Response should be the uploaded catalog", function() {
+    expect(res.getBody()).to.include("<dublincore");
+  });
+}

@@ -1,0 +1,39 @@
+meta {
+  name: get_episode
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/assets/episode/{{assetsEventId}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains text/xml
+}
+
+tests {
+  const { checkXml } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+        metadata
+          catalog id type
+            mimetype
+            tags
+              tag
+            url
+            checksum type
+        attachments
+        publications`);
+  });
+}
+
+script:post-response {
+  bru.setVar("assetsCatalogDigest", res.getBody().match(/<checksum type="md5">([^<]+)</)[1]);
+}

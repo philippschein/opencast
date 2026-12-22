@@ -10,5 +10,11 @@ auth {
 docs {
   # /assets
   
-  Only a request with an unknown media package so far. Requests that need a media package go before it.
+  `create_media_package` and `add_dc_catalog` create a media package with a unique title (`assetsMediaPackage`, `assetsEventId`), `post_snapshot` stores it, and `discard_media_package` deletes the files that are no longer needed. The next requests read the snapshot, set its workflow properties and move it. `delete_snapshots` deletes the snapshot, and `delete_event` the event that Opencast created for it.
+  
+  The move requests use the storage where the snapshot already is (`local-filesystem`), because it is the only one without an external system.
+  
+  Requests that need the snapshot go before `delete_snapshots`, requests with invalid input at the end. `POST /assets/moveByDate` changes the whole instance and doesn't belong here.
+  
+  Known bug: `delete_event` fails, because Opencast returns 500 for an event whose snapshots are deleted. The request deletes the event another way.
 }

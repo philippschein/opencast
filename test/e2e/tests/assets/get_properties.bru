@@ -1,0 +1,28 @@
+meta {
+  name: get_properties
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/assets/{{assetsEventId}}/properties.json
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.headers["content-type"]: contains application/json
+}
+
+tests {
+  const { checkJson, mapOf } = require("./lib/structure.js");
+
+  test("Response should have the complete structure", function() {
+    checkJson(res.getBody(), mapOf({ type: "string", value: "string" }));
+  });
+
+  test("Response should contain the new property", function() {
+    expect(res.getBody()).to.have.any.keys("org.opencastproject.workflow.configuration.bruno");
+  });
+}

@@ -10,7 +10,14 @@ auth {
 docs {
   # /files
   
-  The storage requests come first. `post_file_to_collection` uploads `catalog.xml` into the collection `bruno-test`, the next requests read it, and `delete_collection_file` deletes it. Requests that need the file go before `delete_collection_file`, requests with invalid input at the end.
+  The storage requests come first. The other requests use two places:
+  
+  - The collection `bruno-test`: `post_file_to_collection` uploads `catalog.xml`, the next requests read and copy it, and `delete_collection_file` deletes it. `post_file_to_move` and `post_file_to_clean_up` upload it again for the requests that move it away and clean the collection up.
+  - A media package with a unique ID (`filesMediaPackageId`): `post_element` and `post_element_content` store the first two elements, `post_copy` and `post_move` add the other two, and the delete requests at the end delete all four.
+  
+  Requests that need a file go before the request that deletes or moves it, requests with invalid input at the end. `DELETE /files/collection/cleanup/mediapackage/{numberOfDays}` changes the whole instance and doesn't belong here.
   
   The collection name is fixed on purpose: Opencast cannot delete an empty collection, so a unique name would leave a new empty folder behind on every run.
+  
+  Known bug: `get_element_file_range` fails, because Opencast returns 500 when a client asks for a part of a file.
 }

@@ -1,0 +1,26 @@
+meta {
+  name: get_element_file_range
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/files/mediapackage/{{filesMediaPackageId}}/element-2/note.txt
+  body: none
+  auth: inherit
+}
+
+headers {
+  Range: bytes=0-4
+}
+
+assert {
+  res.status: eq 206
+  res.headers["content-type"]: contains text/plain
+}
+
+tests {
+  test("Response should be the requested part", function() {
+    expect(res.getBody()).to.equal("Bruno");
+  });
+}
