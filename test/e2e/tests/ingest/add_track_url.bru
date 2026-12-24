@@ -12,24 +12,48 @@ post {
 
 body:form-urlencoded {
   flavor: presenter/source
-  url: {{trackUrl_A}}
+  url: https://raw.githubusercontent.com/opencast/opencast/21.2/modules/composer-ffmpeg/src/test/resources/video.mp4
   mediaPackage: {{mediaPackage_A}}
 }
 
 assert {
   res.status: eq 200
+  res.headers["content-type"]: contains text/xml
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Add track by URL should return augmented mediapackage", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
     expect(body).to.include("<mediapackage");
     expect(body).to.include("type=\"presenter/source\"");
   });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+          track id type
+            mimetype
+            tags
+            url
+            live
+        metadata
+          catalog id type
+            mimetype
+            tags
+            url
+        attachments
+          attachment id type
+            mimetype
+            tags
+            url
+        publications`);
+  });
 }
 
 script:post-response {
-  const body = res.getBody();
-  bru.setVar("mediaPackage_A", body);
+  if (res.getStatus() === 200) bru.setVar("mediaPackage_A", res.getBody());
 }

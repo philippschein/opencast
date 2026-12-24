@@ -19,20 +19,16 @@ body:multipart-form {
 
 assert {
   res.status: eq 200
-  res.headers["content-type"]: contains xml
+  res.headers["content-type"]: contains text/xml
 }
 
 script:post-response {
-  const body = res.getBody();
-  const urlMatch = body.match(/<url>([^<]+?\/test\.mp4)<\/url>/);
-  if (urlMatch) {
-    const partialTrackUrl = urlMatch[1];
-    bru.setVar("partialTrackUrl_A", partialTrackUrl);
-    bru.setVar("mediaPackage_A", body);
-  }
+  if (res.getStatus() === 200) bru.setVar("mediaPackage_A", res.getBody());
 }
 
 tests {
+  const { checkXml } = require("./lib/structure.js");
+
   test("Add partial track by upload should return augmented mediapackage", function() {
     const body = res.getBody();
     expect(body).to.be.a('string');
@@ -42,5 +38,27 @@ tests {
     // Extract the track URL
     const urlMatch = body.match(/<url>([^<]+?\/test\.mp4)<\/url>/);
     expect(urlMatch).to.not.be.null;
+  });
+
+  test("Response should have the complete structure", function() {
+    checkXml(res.getBody(), `
+      mediapackage id start
+        media
+          track id type
+            mimetype
+            tags
+            url
+            live
+        metadata
+          catalog id type
+            mimetype
+            tags
+            url
+        attachments
+          attachment id type
+            mimetype
+            tags
+            url
+        publications`);
   });
 }

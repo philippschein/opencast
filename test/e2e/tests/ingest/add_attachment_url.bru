@@ -22,8 +22,7 @@ assert {
 }
 
 script:post-response {
-  const body = res.getBody();
-  bru.setVar("mediaPackage_A", body);
+  if (res.getStatus() === 200) bru.setVar("mediaPackage_A", res.getBody());
 }
 
 tests {

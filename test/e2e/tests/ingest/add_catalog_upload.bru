@@ -55,11 +55,5 @@ tests {
 }
 
 script:post-response {
-  const body = res.getBody();
-  const urlMatch = body.match(/<url>([^<]+?\/catalog\.xml)<\/url>/);
-  if (urlMatch) {
-    const catalogUrl = urlMatch[1];
-    bru.setVar("catalogUrl_A", catalogUrl);
-    bru.setVar("mediaPackage_A", body);
-  }
+  if (res.getStatus() === 200) bru.setVar("mediaPackage_A", res.getBody());
 }
