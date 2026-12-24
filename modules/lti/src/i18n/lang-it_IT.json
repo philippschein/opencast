@@ -13,6 +13,9 @@
     "VIDEOFILE_DESCRIPTION": "Video file for upload",
     "CAPTION": "Captions",
     "CAPTION_DESCRIPTION": "Caption file in VTT format",
+    "NOT_A_VIDEO_FILE_WARNING": "The file you chose does not seem to be a video file. Are you sure?",
+    "NOT_A_CAPTION_FILE_WARNING": "The file you chose does not seem to be a caption file in VTT format. Are you sure?",
+    "MISSING_REQUIRED_FIELDS": "Please fill out the following required field(s) before uploading: {{fields}}",
     "UPLOAD": "Upload",
     "UPLOADING": "Uploading",
     "EDIT": "Save",
@@ -41,16 +44,16 @@
     "SELECT_COPY_TARGET": "Select destination series",
     "COPY": "Copy",
     "COPY_IN_PROGRESS": "Starting copy…",
-    "CREATOR": "by {{creator}}"
+    "CREATOR": "da {{{creator}}}"
   },
   "EVENTS": {
     "EVENTS": {
       "DETAILS": {
         "METADATA": {
-          "LANGUAGE": "Language",
-          "LICENSE": "License",
-          "PRESENTERS": "Presenter(s)",
-          "TITLE": "Title"
+          "LANGUAGE": "Lingua",
+          "LICENSE": "Licenza",
+          "PRESENTERS": "Presentatore(i)",
+          "TITLE": "Titolo"
         }
       }
     }

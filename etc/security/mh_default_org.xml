@@ -3,10 +3,6 @@
        xmlns:sec="http://www.springframework.org/schema/security"
        xsi:schemaLocation="http://www.springframework.org/schema/beans
                            http://www.springframework.org/schema/beans/spring-beans.xsd
-                           http://www.springframework.org/schema/util
-                           http://www.springframework.org/schema/util/spring-util-3.1.xsd
-                           http://www.springframework.org/schema/osgi
-                           http://www.springframework.org/schema/osgi/spring-osgi.xsd
                            http://www.springframework.org/schema/security
                            http://www.springframework.org/schema/security/spring-security.xsd">
 
@@ -30,7 +26,7 @@
   <sec:http pattern="/favicon.ico" security="none" />
 
   <sec:http create-session="ifRequired" servlet-api-provision="true" realm="Opencast"
-    entry-point-ref="opencastEntryPoint">
+            entry-point-ref="opencastEntryPoint" disable-url-rewriting="true">
 
     <sec:access-denied-handler error-page="/403.html"/>
 
@@ -229,6 +225,8 @@
     <sec:intercept-url pattern="/api/info/*" method="GET" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API')" />
     <sec:intercept-url pattern="/api/info/me/*" method="GET" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API')" />
     <sec:intercept-url pattern="/api/info/organization/properties/engageuiurl" method="GET" access="hasAnyRole('ROLE_ADMIN', 'ROLE_UI_EVENTS_EMBEDDING_CODE_VIEW')" />
+    <sec:intercept-url pattern="/api/lifecyclemanagement/policies" method="GET" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_LIFECYCLE_POLICY_VIEW')"/>
+    <sec:intercept-url pattern="/api/lifecyclemanagement/policies/*" method="GET" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_LIFECYCLE_POLICY_VIEW')"/>
     <sec:intercept-url pattern="/api/listproviders" method="GET" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_LISTPROVIDERS_VIEW')" />
     <sec:intercept-url pattern="/api/listproviders/*" method="GET" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_LISTPROVIDERS_VIEW')" />
     <sec:intercept-url pattern="/api/playlists" method="GET" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_PLAYLISTS_VIEW')" />
@@ -255,6 +253,7 @@
     <sec:intercept-url pattern="/api/events/*/scheduling" method="PUT" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_EVENTS_SCHEDULING_EDIT')" />
     <sec:intercept-url pattern="/api/events/*/track" method="POST" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_EVENTS_TRACK_EDIT')" />
     <sec:intercept-url pattern="/api/groups/*" method="PUT" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_GROUPS_EDIT')" />
+    <sec:intercept-url pattern="/api/lifecyclemanagement/policies/*" method="PUT" access="hasAnyRole('ROLE_ADMIN')"/>
     <sec:intercept-url pattern="/api/playlists/*" method="PUT" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_PLAYLISTS_CREATE', 'ROLE_API_PLAYLISTS_EDIT')" />
     <sec:intercept-url pattern="/api/series/*" method="PUT" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_SERIES_EDIT')" />
     <sec:intercept-url pattern="/api/series/*/acl" method="PUT" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_SERIES_ACL_EDIT')" />
@@ -269,6 +268,7 @@
     <sec:intercept-url pattern="/api/groups" method="POST" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_GROUPS_CREATE')" />
     <sec:intercept-url pattern="/api/groups/*/members" method="POST" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_GROUPS_EDIT')" />
     <sec:intercept-url pattern="/api/clearIndex" method="POST" access="hasRole('ROLE_ADMIN')"/>
+    <sec:intercept-url pattern="/api/lifecyclemanagement/policies/*" method="POST" access="hasAnyRole('ROLE_ADMIN')"/>
     <sec:intercept-url pattern="/api/recreateIndex" method="POST" access="hasRole('ROLE_ADMIN')"/>
     <sec:intercept-url pattern="/api/recreateIndex/*" method="POST" access="hasRole('ROLE_ADMIN')"/>
     <sec:intercept-url pattern="/api/playlists" method="POST" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_PLAYLISTS_CREATE', 'ROLE_API_PLAYLISTS_EDIT')" />
@@ -286,6 +286,7 @@
     <sec:intercept-url pattern="/api/events/*/metadata/*" method="DELETE" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_EVENTS_METADATA_DELETE')" />
     <sec:intercept-url pattern="/api/groups/*" method="DELETE" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_GROUPS_DELETE')" />
     <sec:intercept-url pattern="/api/groups/*/members/*" method="DELETE" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_GROUPS_EDIT')" />
+    <sec:intercept-url pattern="/api/lifecyclemanagement/policies/*" method="DELETE" access="hasAnyRole('ROLE_ADMIN')"/>
     <sec:intercept-url pattern="/api/playlists/*" method="DELETE" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_PLAYLISTS_DELETE')" />
     <sec:intercept-url pattern="/api/series/*" method="DELETE" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_SERIES_DELETE')" />
     <sec:intercept-url pattern="/api/series/*/metadata" method="DELETE" access="hasAnyRole('ROLE_ADMIN', 'ROLE_API_SERIES_METADATA_DELETE')" />
@@ -399,7 +400,6 @@
     <sec:intercept-url pattern="/admin-ui/" method="GET" access="hasAnyRole('ROLE_ADMIN', 'ROLE_ADMIN_UI')" />
     <sec:intercept-url pattern="/admin-ui/index.html" access="hasAnyRole('ROLE_ADMIN', 'ROLE_ADMIN_UI')" />
     <sec:intercept-url pattern="/admin-ng/index.html" access="hasAnyRole('ROLE_ADMIN', 'ROLE_ADMIN_UI')" />
-    <sec:intercept-url pattern="/admin-ng/index.html" access="hasAnyRole('ROLE_ADMIN', 'ROLE_ADMIN_UI')" />
     <sec:intercept-url pattern="/index.html" access="hasAnyRole('ROLE_ADMIN', 'ROLE_ADMIN_UI')" />
     <sec:intercept-url pattern="/index.js" access="hasAnyRole('ROLE_ADMIN', 'ROLE_ADMIN_UI')" />
     <sec:intercept-url pattern="/**" access="hasRole('ROLE_ADMIN')" />
@@ -418,6 +418,9 @@
       username-parameter="j_username"
       password-parameter="j_password"
       login-processing-url="/j_spring_security_check" />
+
+    <!-- Limits logins to certain networks if configured to do so. See the authenticationNetworkFilter below. -->
+    <sec:custom-filter after="LOGOUT_FILTER" ref="authenticationNetworkFilter" />
 
     <!-- (Pre-)Authentication filter chain(s) -->
     <sec:custom-filter position="BASIC_AUTH_FILTER" ref="authenticationFilters" />
@@ -464,6 +467,10 @@
     <constructor-arg name="userDetailsService" ref="userDetailsService"/>
     <!-- All following settings are optional -->
     <property name="tokenValiditySeconds" value="1209600"/>
+    <!-- Networks from which clients may log in using a remember-me cookie, as a comma separated list of IP addresses
+         and CIDR ranges. From anywhere else, the cookie is ignored and users need to log in again.
+         Default: all networks. See the authenticationNetworkFilter below for more details. -->
+    <!-- <property name="networks" value="10.0.0.0/8, 2001:db8::/32" /> -->
     <!-- The following key will be augmented by system properties if left at the default value.
          Thus, leaving this untouched is okay. This key must be equal to the key passed to
          rememberMeAuthenticationProvider (s. below). To generate cookies which are valid for the whole cluster,
@@ -475,6 +482,35 @@
         class="org.opencastproject.kernel.security.SystemTokenBasedRememberMeAuthenticationProvider">
     <!-- This key must be equal to the key passed to rememberMeServices (s. above) -->
     <constructor-arg value="opencast"/>
+  </bean>
+
+  <!-- ################################# -->
+  <!-- # Login Network Restrictions    # -->
+  <!-- ################################# -->
+
+  <!-- Limits the networks from which clients may log in using a certain mechanism. Each setting is a comma separated
+       list of IP addresses and CIDR ranges, IPv4 as well as IPv6. Login attempts from anywhere else are rejected with
+       a 403 response. A mechanism for which no networks are configured is allowed from all networks, which is the
+       default for all of them.
+
+       Opencast needs to know the real address of its clients for this. If it is running behind a reverse proxy, make
+       sure that etc/org.opencastproject.kernel.filter.proxy.TrustedProxies.cfg lists exactly your proxies. Its default
+       trusts all private address ranges, which makes clients from these ranges look like the proxy itself.
+
+       This is about logging in only: A session which was established from an allowed network continues to work from
+       everywhere. The remember-me cookie can be limited separately using the networks setting of the
+       rememberMeServices above. -->
+  <bean id="authenticationNetworkFilter" class="org.opencastproject.kernel.security.AuthenticationNetworkFilter">
+    <!-- HTTP Basic authentication -->
+    <!-- <property name="basicNetworks" value="10.0.0.0/8, 2001:db8::/32" /> -->
+
+    <!-- HTTP Digest authentication
+         ATTENTION! Opencast nodes talk to each other using digest authentication, as do capture agents. This list
+         needs to contain all nodes of the cluster and all capture agents. Otherwise, the cluster stops working. -->
+    <!-- <property name="digestNetworks" value="10.0.0.0/8, 2001:db8::/32" /> -->
+
+    <!-- The login form -->
+    <!-- <property name="formNetworks" value="10.0.0.0/8, 2001:db8::/32" /> -->
   </bean>
 
   <!-- ############################# -->
@@ -537,9 +573,15 @@
   <!-- Differentiates between "normal" user requests and those requesting digest auth -->
   <bean id="opencastEntryPoint" class="org.opencastproject.kernel.security.DelegatingAuthenticationEntryPoint">
     <!-- CAS Auth:  Comment this if using CAS authentication -->
+    <!-- Shibboleth Auth:  Comment this if using Shibboleth authentication -->
+    <!-- Custom Auth:  Comment this if using a custom authentication entry point -->
     <property name="userEntryPoint" ref="userEntryPoint" />
     <!-- CAS Auth:  Uncomment this if using CAS authentication -->
     <!-- <property name="userEntryPoint" ref="casEntryPoint" /> -->
+    <!-- Shibboleth Auth:  Uncomment this if using Shibboleth authentication -->
+    <!-- <property name="userEntryPoint" ref="shibbolethEntryPoint" /> -->
+    <!-- Custom Auth:  Uncomment this if using a custom authentication entry point -->
+    <!-- <property name="userEntryPoint" ref="customUserEntryPoint" /> -->
     <property name="digestAuthenticationEntryPoint" ref="digestEntryPoint" />
     <property name="basicAuthenticationEntryPoint" ref="basicEntryPoint" />
   </bean>
@@ -554,7 +596,7 @@
     <property name="redirectingEntryPoint" ref="redirectingEntryPoint" />
     <property name="redirectingPathPatterns">
       <list>
-        <value>**/index.html</value>
+        <value>/**/index.html</value>
         <value>/admin-ui/**</value>
         <value>/admin-ng</value>
         <value>/admin-ng/</value>
@@ -576,9 +618,9 @@
   </bean>
 
   <!-- Redirect unauthenticated requests to custom login url with configurable redirect query parameter
-       Example: http://localhost/Shibboleth.sso/Login?target=<RELATIVE_REQUEST_URL> -->
-  <!--bean id="userEntryPoint" class="org.opencastproject.kernel.security.RedirectQueryParamAuthenticationEntryPoint">
-    <constructor-arg index="0" value="/Shibboleth.sso/Login" />
+       Example: http://localhost/sso/login?target=<RELATIVE_REQUEST_URL> -->
+  <!--bean id="customUserEntryPoint" class="org.opencastproject.kernel.security.RedirectQueryParamAuthenticationEntryPoint">
+    <constructor-arg index="0" value="/sso/login" />
     <constructor-arg index="1" value="target" />
   </bean-->
 
@@ -705,7 +747,11 @@
   <!-- # Shibboleth Support # -->
   <!-- ###################### -->
 
-  <!-- Spring 5: Shibboleth has not been tested! -->
+  <!--
+  <bean id="shibbolethEntryPoint" class="org.opencastproject.kernel.security.RedirectQueryParamAuthenticationEntryPoint">
+    <constructor-arg index="0" value="/Shibboleth.sso/Login" />
+    <constructor-arg index="1" value="target" />
+  </bean>-->
 
   <!-- General Shibboleth header extration filter
 
@@ -862,11 +908,11 @@
     <property name="jwksTimeToLive" value="3600000" />
   </bean>
 
-  <!-- Spring 5: LDAP has not been tested! -->
-
   <!-- ################ -->
   <!-- # LDAP Support # -->
   <!-- ################ -->
+
+  <!-- See https://docs.opencast.org/develop/admin/#configuration/security.ldap/ -->
 
   <!--
   <bean id="contextSource"

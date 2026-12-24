@@ -18,6 +18,7 @@
  * the License.
  *
  */
+
 package org.opencastproject.lti.service.endpoint;
 
 import static org.opencastproject.util.doc.rest.RestParameter.Type.STRING;
@@ -36,17 +37,17 @@ import org.opencastproject.util.doc.rest.RestService;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
-import org.apache.commons.fileupload.FileItemIterator;
-import org.apache.commons.fileupload.FileItemStream;
-import org.apache.commons.fileupload.FileUploadException;
-import org.apache.commons.fileupload.servlet.ServletFileUpload;
-import org.apache.commons.fileupload.util.Streams;
+import org.apache.commons.fileupload2.core.FileItemInput;
+import org.apache.commons.fileupload2.core.FileItemInputIterator;
+import org.apache.commons.fileupload2.javax.JavaxServletDiskFileUpload;
+import org.apache.commons.io.IOUtils;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
 import org.osgi.service.jaxrs.whiteboard.propertytypes.JaxrsResource;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import javax.servlet.http.HttpServletRequest;
@@ -81,8 +82,7 @@ import javax.ws.rs.core.Response.Status;
     service = LtiServiceRestEndpoint.class,
     property = {
         "service.description=LTI Service",
-        "opencast.service.type=org.opencastproject.lti.service",
-        "opencast.service.path=/lti-service"
+        "opencast.service.type=org.opencastproject.lti.service"
     }
 )
 @JaxrsResource
@@ -175,18 +175,18 @@ public class LtiServiceRestEndpoint {
           )
       },
       responses = {
-        @RestResponse(
-            description = "A new event is created or the event is updated",
-            responseCode = HttpServletResponse.SC_OK
-        ),
-        @RestResponse(
-            description = "No authorization to create or update events",
-            responseCode = HttpServletResponse.SC_UNAUTHORIZED
-        ),
-        @RestResponse(
-            description = "The event to be updated wasn't found",
-            responseCode = HttpServletResponse.SC_NOT_FOUND
-        )
+          @RestResponse(
+              description = "A new event is created or the event is updated",
+              responseCode = HttpServletResponse.SC_OK
+          ),
+          @RestResponse(
+              description = "No authorization to create or update events",
+              responseCode = HttpServletResponse.SC_UNAUTHORIZED
+          ),
+          @RestResponse(
+              description = "The event to be updated wasn't found",
+              responseCode = HttpServletResponse.SC_NOT_FOUND
+          )
       }
   )
   public Response createNewEvent(@HeaderParam("Accept") String acceptHeader, @Context HttpServletRequest request) {
@@ -197,26 +197,26 @@ public class LtiServiceRestEndpoint {
       String captionLanguage = null;
       String eventId = null;
       String metadataJson = null;
-      for (FileItemIterator iter = new ServletFileUpload().getItemIterator(request); iter.hasNext();) {
-        final FileItemStream item = iter.next();
+      for (FileItemInputIterator iter = new JavaxServletDiskFileUpload().getItemIterator(request); iter.hasNext();) {
+        final FileItemInput item = iter.next();
         final String fieldName = item.getFieldName();
         if ("isPartOf".equals(fieldName)) {
-          final String fieldValue = Streams.asString(item.openStream());
+          final String fieldValue = IOUtils.toString(item.getInputStream(), StandardCharsets.UTF_8);
           if (!fieldValue.isEmpty()) {
             seriesId = fieldValue;
           }
         } else if ("metadata".equals(fieldName)) {
-          metadataJson = Streams.asString(item.openStream());
+          metadataJson = IOUtils.toString(item.getInputStream(), StandardCharsets.UTF_8);
         } else if ("captions".equals(fieldName)) {
-          captions = Streams.asString(item.openStream());
+          captions = IOUtils.toString(item.getInputStream(), StandardCharsets.UTF_8);
         } else if ("captionFormat".equals(fieldName)) {
-          captionFormat = Streams.asString(item.openStream());
+          captionFormat = IOUtils.toString(item.getInputStream(), StandardCharsets.UTF_8);
         } else if ("captionLanguage".equals(fieldName)) {
-          captionLanguage = Streams.asString(item.openStream());
+          captionLanguage = IOUtils.toString(item.getInputStream(), StandardCharsets.UTF_8);
         } else if ("eventId".equals(fieldName)) {
-          eventId = Streams.asString(item.openStream());
+          eventId = IOUtils.toString(item.getInputStream(), StandardCharsets.UTF_8);
         } else {
-          final InputStream stream = item.openStream();
+          final InputStream stream = item.getInputStream();
           final String streamName = item.getName();
           service.upsertEvent(
                   new LtiFileUpload(stream, streamName),
@@ -234,7 +234,7 @@ public class LtiServiceRestEndpoint {
       }
       service.upsertEvent(null, captions, captionFormat, captionLanguage, eventId, seriesId, metadataJson);
       return Response.ok().build();
-    } catch (FileUploadException | IOException e) {
+    } catch (IOException e) {
       return Response.status(Status.INTERNAL_SERVER_ERROR).entity("error while uploading").build();
     } catch (NotFoundException e) {
       return Response.status(Status.NOT_FOUND).build();
@@ -394,7 +394,11 @@ public class LtiServiceRestEndpoint {
       }
   )
   public Response deleteEvent(@PathParam("eventId") final String id) {
-    service.delete(id);
-    return Response.noContent().build();
+    try {
+      service.delete(id);
+      return Response.noContent().build();
+    } catch (UnauthorizedException e) {
+      return Response.status(Status.UNAUTHORIZED).build();
+    }
   }
 }

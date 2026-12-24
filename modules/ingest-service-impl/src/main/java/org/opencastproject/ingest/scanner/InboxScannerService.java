@@ -19,12 +19,9 @@
  *
  */
 
-
 package org.opencastproject.ingest.scanner;
 
 import static org.opencastproject.security.util.SecurityUtil.getUserAndOrganization;
-import static org.opencastproject.util.data.Collections.dict;
-import static org.opencastproject.util.data.Tuple.tuple;
 
 import org.opencastproject.ingest.api.IngestService;
 import org.opencastproject.scheduler.api.SchedulerService;
@@ -33,6 +30,7 @@ import org.opencastproject.security.api.SecurityService;
 import org.opencastproject.security.api.UserDirectoryService;
 import org.opencastproject.security.util.SecurityContext;
 import org.opencastproject.series.api.SeriesService;
+import org.opencastproject.util.FFmpegUtil;
 import org.opencastproject.workspace.api.Workspace;
 
 import org.apache.commons.io.FileUtils;
@@ -62,6 +60,7 @@ import java.time.temporal.ChronoField;
 import java.util.Dictionary;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.Hashtable;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -127,9 +126,6 @@ public class InboxScannerService implements ArtifactInstaller, ManagedService {
   public static final String INBOX_METADATA_FFPROBE = "inbox.metadata.ffprobe";
   public static final String INBOX_SCHEDULE_MATCH = "inbox.schedule.match";
   public static final String INBOX_SCHEDULE_MATCH_THRESHOLD = "inbox.schedule.match.threshold";
-
-  public static final String FFPROBE_BINARY_CONFIG = "org.opencastproject.inspection.ffprobe.path";
-  public static final String FFPROBE_BINARY_DEFAULT = "ffprobe";
 
   private IngestService ingestService;
   private SecurityService securityService;
@@ -204,7 +200,7 @@ public class InboxScannerService implements ArtifactInstaller, ManagedService {
                     .toFormatter())
             .orElse(DateTimeFormatter.ISO_DATE_TIME);
     var ffprobe = BooleanUtils.toBoolean((String) properties.get(INBOX_METADATA_FFPROBE))
-            ? Objects.toString(cc.getBundleContext().getProperty(FFPROBE_BINARY_CONFIG), FFPROBE_BINARY_DEFAULT)
+            ? FFmpegUtil.ffprobeBinary(cc.getBundleContext())
             : null;
     var matchSchedule = BooleanUtils.toBoolean((String) properties.get(INBOX_SCHEDULE_MATCH));
     var matchThreshold = NumberUtils.toFloat((String) properties.get(INBOX_SCHEDULE_MATCH_THRESHOLD), -1F);
@@ -253,7 +249,7 @@ public class InboxScannerService implements ArtifactInstaller, ManagedService {
       }
       fileInstallCfg = null;
     }
-  };
+  }
 
   /**
    * Setup an Apache FileInstall configuration for the inbox folder this scanner is responsible for.
@@ -266,9 +262,10 @@ public class InboxScannerService implements ArtifactInstaller, ManagedService {
     if (caRef == null) {
       throw new Error("Cannot obtain a reference to the ConfigurationAdmin service");
     }
-    final Dictionary<String, String> fileInstallConfig = dict(tuple("felix.fileinstall.dir", inbox.getAbsolutePath()),
-            tuple("felix.fileinstall.poll", Integer.toString(interval)),
-            tuple("felix.fileinstall.subdir.mode", "recurse"));
+    final Dictionary<String, String> fileInstallConfig = new Hashtable<>();
+    fileInstallConfig.put("felix.fileinstall.dir", inbox.getAbsolutePath());
+    fileInstallConfig.put("felix.fileinstall.poll", Integer.toString(interval));
+    fileInstallConfig.put("felix.fileinstall.subdir.mode", "recurse");
 
     // update file install config with the new directory
     try {

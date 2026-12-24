@@ -18,6 +18,7 @@
  * the License.
  *
  */
+
 package org.opencastproject.waveform.ffmpeg;
 
 import org.opencastproject.job.api.AbstractJobProducer;
@@ -34,6 +35,7 @@ import org.opencastproject.security.api.SecurityService;
 import org.opencastproject.security.api.UserDirectoryService;
 import org.opencastproject.serviceregistry.api.ServiceRegistry;
 import org.opencastproject.serviceregistry.api.ServiceRegistryException;
+import org.opencastproject.util.FFmpegUtil;
 import org.opencastproject.util.IoSupport;
 import org.opencastproject.util.LoadUtil;
 import org.opencastproject.util.NotFoundException;
@@ -45,10 +47,10 @@ import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.osgi.service.cm.ConfigurationException;
-import org.osgi.service.cm.ManagedService;
 import org.osgi.service.component.ComponentContext;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Modified;
 import org.osgi.service.component.annotations.Reference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,9 +62,11 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.URI;
+import java.util.ArrayDeque;
 import java.util.Arrays;
-import java.util.Dictionary;
+import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 
@@ -72,18 +76,18 @@ import java.util.concurrent.TimeUnit;
  */
 @Component(
     immediate = true,
-    service = { WaveformService.class,ManagedService.class },
+    service = { WaveformService.class },
     property = {
         "service.description=Waveform Service"
     }
 )
-public class WaveformServiceImpl extends AbstractJobProducer implements WaveformService, ManagedService {
+public class WaveformServiceImpl extends AbstractJobProducer implements WaveformService {
 
   /** The logging facility */
   protected static final Logger logger = LoggerFactory.getLogger(WaveformServiceImpl.class);
 
   /** Path to the executable */
-  protected String binary = DEFAULT_FFMPEG_BINARY;
+  protected String binary = FFmpegUtil.FFMPEG_BINARY_DEFAULT;
 
   /** The key to look for in the service configuration file to override the DEFAULT_WAVEFORM_JOB_LOAD */
   public static final String WAVEFORM_JOB_LOAD_CONFIG_KEY = "job.load.waveform";
@@ -91,11 +95,8 @@ public class WaveformServiceImpl extends AbstractJobProducer implements Waveform
   /** The default job load of a waveform job */
   public static final float DEFAULT_WAVEFORM_JOB_LOAD = 0.1f;
 
-  /** The key to look for in the service configuration file to override the DEFAULT_FFMPEG_BINARY */
-  public static final String FFMPEG_BINARY_CONFIG_KEY = "org.opencastproject.composer.ffmpeg.path";
-
-  /** The default path to the ffmpeg binary */
-  public static final String DEFAULT_FFMPEG_BINARY = "ffmpeg";
+  /** The number of trailing ffmpeg output lines included in the error message of a failed run */
+  private static final int FFMPEG_OUTPUT_TAIL_LINES = 20;
 
   /** The default waveform image scale algorithm */
   public static final String DEFAULT_WAVEFORM_SCALE = "lin";
@@ -138,7 +139,7 @@ public class WaveformServiceImpl extends AbstractJobProducer implements Waveform
   /** List of available operations on jobs */
   enum Operation {
     Waveform
-  };
+  }
 
   /** The waveform job load */
   private float waveformJobLoad = DEFAULT_WAVEFORM_JOB_LOAD;
@@ -180,21 +181,17 @@ public class WaveformServiceImpl extends AbstractJobProducer implements Waveform
     super(JOB_TYPE);
   }
 
-  @Override
   @Activate
-  public void activate(ComponentContext cc) {
+  public void activate(ComponentContext cc, Map<String, Object> properties) throws ConfigurationException {
     super.activate(cc);
     logger.info("Activate ffmpeg waveform service");
-    final String path = cc.getBundleContext().getProperty(FFMPEG_BINARY_CONFIG_KEY);
-    binary = (path == null ? DEFAULT_FFMPEG_BINARY : path);
+    binary = FFmpegUtil.ffmpegBinary(cc.getBundleContext());
     logger.debug("ffmpeg binary set to {}", binary);
+    updated(properties);
   }
 
-  @Override
-  public void updated(Dictionary<String, ?> properties) throws ConfigurationException {
-    if (properties == null) {
-      return;
-    }
+  @Modified
+  public void updated(Map<String, Object> properties) throws ConfigurationException {
     logger.debug("Configuring the waveform service");
     waveformJobLoad = LoadUtil.getConfiguredLoadValue(properties,
             WAVEFORM_JOB_LOAD_CONFIG_KEY, DEFAULT_WAVEFORM_JOB_LOAD, serviceRegistry);
@@ -346,6 +343,9 @@ public class WaveformServiceImpl extends AbstractJobProducer implements Waveform
     String[] command = new String[] {
         binary,
         "-nostats", "-nostdin", "-hide_banner",
+        // A leftover file at this path can only be from a prior run of this same job; without -y, some ffmpeg
+        // versions exit 0 without overwriting it, so Opencast would upload the stale image as if it succeeded.
+        "-y",
         "-i", mediaFile.getAbsolutePath(),
         "-lavfi", createWaveformFilter(width, height, color),
         "-frames:v", "1",
@@ -361,6 +361,7 @@ public class WaveformServiceImpl extends AbstractJobProducer implements Waveform
     Process ffmpegProcess = null;
     int exitCode = 1;
     BufferedReader errStream = null;
+    Deque<String> outputTail = new ArrayDeque<>();
     try {
       ffmpegProcess = pb.start();
 
@@ -368,6 +369,10 @@ public class WaveformServiceImpl extends AbstractJobProducer implements Waveform
       String line = errStream.readLine();
       while (line != null) {
         logger.debug(line);
+        if (outputTail.size() == FFMPEG_OUTPUT_TAIL_LINES) {
+          outputTail.removeFirst();
+        }
+        outputTail.addLast(line);
         line = errStream.readLine();
       }
 
@@ -390,7 +395,8 @@ public class WaveformServiceImpl extends AbstractJobProducer implements Waveform
 
     if (exitCode != 0) {
       throw new WaveformServiceException(String.format("The encoder process exited abnormally with exit code %s "
-              + "using command\n%s", exitCode, String.join(" ", command)));
+              + "using command\n%s\nLast ffmpeg output:\n%s",
+              exitCode, String.join(" ", command), String.join("\n", outputTail)));
     }
 
     // put waveform image into workspace

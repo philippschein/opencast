@@ -23,29 +23,35 @@ package org.opencastproject.workspace.impl;
 
 import static javax.servlet.http.HttpServletResponse.SC_NOT_FOUND;
 import static javax.servlet.http.HttpServletResponse.SC_OK;
-import static org.opencastproject.util.EqualsUtil.ne;
 import static org.opencastproject.util.IoSupport.locked;
-import static org.opencastproject.util.PathSupport.path;
 import static org.opencastproject.util.RequireUtil.notNull;
-import static org.opencastproject.util.data.Arrays.cons;
 import static org.opencastproject.util.data.Either.left;
 import static org.opencastproject.util.data.Either.right;
 import static org.opencastproject.util.data.Prelude.sleep;
 import static org.opencastproject.util.data.functions.Misc.chuck;
 
 import org.opencastproject.assetmanager.util.AssetPathUtils;
+import org.opencastproject.assetmanager.util.AssetStoreDirectory;
 import org.opencastproject.assetmanager.util.DistributionPathUtils;
 import org.opencastproject.cleanup.RecursiveDirectoryCleaner;
 import org.opencastproject.mediapackage.identifier.Id;
+import org.opencastproject.security.api.OrganizationDirectoryService;
 import org.opencastproject.security.api.SecurityService;
 import org.opencastproject.security.api.TrustedHttpClient;
 import org.opencastproject.security.api.TrustedHttpClientException;
+import org.opencastproject.serviceregistry.api.HostRegistration;
+import org.opencastproject.serviceregistry.api.ServiceRegistration;
+import org.opencastproject.serviceregistry.api.ServiceRegistry;
+import org.opencastproject.serviceregistry.api.ServiceRegistryException;
 import org.opencastproject.storage.StorageUsage;
 import org.opencastproject.util.FileSupport;
 import org.opencastproject.util.HttpUtil;
 import org.opencastproject.util.IoSupport;
 import org.opencastproject.util.NotFoundException;
-import org.opencastproject.util.PathSupport;
+import org.opencastproject.util.OpencastHosts;
+import org.opencastproject.util.UrlFetchGuard;
+import org.opencastproject.util.UrlFetchPolicy;
+import org.opencastproject.util.UrlSupport;
 import org.opencastproject.util.data.Either;
 import org.opencastproject.workingfilerepository.api.PathMappable;
 import org.opencastproject.workingfilerepository.api.WorkingFileRepository;
@@ -57,9 +63,14 @@ import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.input.TeeInputStream;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.http.HttpResponse;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.client.utils.URIBuilder;
+import org.apache.hc.client5.http.DnsResolver;
+import org.apache.hc.client5.http.SystemDefaultDnsResolver;
+import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.core5.http.ClassicHttpResponse;
+import org.apache.hc.core5.http.Header;
+import org.apache.hc.core5.http.HttpHost;
+import org.apache.hc.core5.http.io.entity.EntityUtils;
+import org.apache.hc.core5.net.URIBuilder;
 import org.osgi.service.component.ComponentContext;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
@@ -84,13 +95,14 @@ import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.function.Function;
 
 import javax.servlet.http.HttpServletResponse;
-import javax.ws.rs.core.UriBuilder;
 
 /**
  * Implements a simple cache for remote URIs. Delegates methods to {@link WorkingFileRepository} wherever possible.
@@ -104,7 +116,7 @@ import javax.ws.rs.core.UriBuilder;
  */
 @Component(
     property = {
-    "service.description=Workspace"
+        "service.description=Workspace"
     },
     immediate = true,
     service = { Workspace.class, StorageUsage.class }
@@ -121,6 +133,18 @@ public final class WorkspaceImpl implements Workspace {
   public static final String WORKSPACE_CLEANUP_PERIOD_KEY = "org.opencastproject.workspace.cleanup.period";
   /** Configuration key for garbage collection max age. */
   public static final String WORKSPACE_CLEANUP_MAX_AGE_KEY = "org.opencastproject.workspace.cleanup.max.age";
+
+  /** The service type of the asset manager, whose files are located below {@link #ASSET_MANAGER_FILES_PATH} */
+  private static final String ASSET_MANAGER_SERVICE_TYPE = "org.opencastproject.assetmanager";
+
+  /** The path of the files of the asset manager, relative to the path of the service */
+  private static final String ASSET_MANAGER_FILES_PATH = "/assets/";
+
+  /**
+   * The path every node serves the files of its download directory from, which are the files published there. This is
+   * the path of the servlet, which does not depend on the configured download URL.
+   */
+  private static final String STATIC_FILES_PATH = "/static/";
 
   /** Unknown file name string */
   private static final String UNKNOWN_FILENAME = "unknown";
@@ -148,11 +172,36 @@ public final class WorkspaceImpl implements Workspace {
   private boolean waitForResourceFlag = false;
 
   /** the asset manager directory if locally available */
-  private List<String> assetManagerPaths = null;
+  private List<AssetStoreDirectory> assetManagerPaths = null;
 
   /** the download url and directory if locally available */
   private String downloadUrl = null;
   private String downloadPath = null;
+
+  /** Decides which addresses may be contacted when downloading a file */
+  private UrlFetchPolicy fetchPolicy = UrlFetchPolicy.create(UrlFetchPolicy.DEFAULT_BLOCKED_NETWORKS, "");
+
+  /**
+   * Resolves a host name to its addresses. This indirection exists so that tests do not depend on name resolution;
+   * production code always uses the system resolver, the way the HTTP client would use it. Note that the HTTP client
+   * hands it internationalized domain names in their Unicode form.
+   */
+  private UrlFetchGuard.HostResolver hostResolver = SystemDefaultDnsResolver.INSTANCE::resolve;
+
+  /** The service registry, which knows the nodes of this cluster */
+  private ServiceRegistry serviceRegistry = null;
+
+  /** The organization directory, which knows the servers of the organizations */
+  private OrganizationDirectoryService organizationDirectoryService = null;
+
+  /** Opencast's own hosts, which are exempt from the fetch policy */
+  private final OpencastHosts opencastHosts = new OpencastHosts(this::addOpencastAuthorities);
+
+  /**
+   * Locations Opencast serves its own files from, given as host and port followed by the path. Downloads from these
+   * are authenticated. They are remembered just like the hosts.
+   */
+  private final OpencastHosts opencastFileLocations = new OpencastHosts(this::addOpencastFileLocations);
 
   /** The workspce cleaner */
   private WorkspaceCleaner workspaceCleaner = null;
@@ -202,7 +251,7 @@ public final class WorkspaceImpl implements Workspace {
         logger.info("CONFIG " + WORKSPACE_DIR_KEY + ": " + this.wsRoot);
       } else if (ensureContextProp(cc, STORAGE_DIR_KEY)) {
         // create rootDir by adding "workspace" to the default data directory
-        this.wsRoot = PathSupport.concat(cc.getBundleContext().getProperty(STORAGE_DIR_KEY), "workspace");
+        this.wsRoot = Paths.get(cc.getBundleContext().getProperty(STORAGE_DIR_KEY), "workspace").toString();
         logger.warn("CONFIG " + WORKSPACE_DIR_KEY + " is missing: falling back to " + this.wsRoot);
       } else {
         throw new IllegalStateException("Configuration '" + WORKSPACE_DIR_KEY + "' is missing");
@@ -306,6 +355,9 @@ public final class WorkspaceImpl implements Workspace {
     // Check if we can read published files locally to avoid downloading files via HTTP
     downloadUrl = DistributionPathUtils.getDownloadUrl(cc);
     downloadPath = DistributionPathUtils.getDownloadPath(cc);
+
+    // The addresses files may not be downloaded from
+    fetchPolicy = UrlFetchPolicy.fromConfiguration(cc == null ? null : cc.getBundleContext());
   }
 
   /** Callback from OSGi on service deactivation. */
@@ -346,10 +398,10 @@ public final class WorkspaceImpl implements Workspace {
       logger.debug("Created unique filename: {}", inWs);
     }
 
-    if (pathMappable != null && StringUtils.isNotBlank(pathMappable.getPathPrefix())
-            && StringUtils.isNotBlank(pathMappable.getUrlPrefix())) {
-      if (uri.toString().startsWith(pathMappable.getUrlPrefix())) {
-        final String localPath = uri.toString().substring(pathMappable.getUrlPrefix().length());
+    final String lookupUri = UrlSupport.withoutQueryAndFragment(uri);
+    if (hasPathMappable()) {
+      if (lookupUri.startsWith(pathMappable.getUrlPrefix())) {
+        final String localPath = lookupUri.substring(pathMappable.getUrlPrefix().length());
         final File wfrCopy = workingFileRepositoryFile(localPath);
         // does the file exist and is it up to date?
         logger.trace("Looking up {} at {}", uri.toString(), wfrCopy.getAbsolutePath());
@@ -391,9 +443,10 @@ public final class WorkspaceImpl implements Workspace {
   public InputStream read(final URI uri) throws NotFoundException, IOException {
 
     // Check if we can get the file from the working file repository directly
-    if (pathMappable != null) {
-      if (uri.toString().startsWith(pathMappable.getUrlPrefix())) {
-        final String localPath = uri.toString().substring(pathMappable.getUrlPrefix().length());
+    final String lookupUri = UrlSupport.withoutQueryAndFragment(uri);
+    if (hasPathMappable()) {
+      if (lookupUri.startsWith(pathMappable.getUrlPrefix())) {
+        final String localPath = lookupUri.substring(pathMappable.getUrlPrefix().length());
         final File wfrCopy = workingFileRepositoryFile(localPath);
         // does the file exist?
         logger.trace("Looking up {} at {} for read", uri, wfrCopy);
@@ -445,10 +498,10 @@ public final class WorkspaceImpl implements Workspace {
    * @throws IOException
    *           in case of any IO related issues
    */
-  private Either<String, Optional<File>> handleDownloadResponse(HttpResponse response, URI src, File dst)
+  private Either<String, Optional<File>> handleDownloadResponse(ClassicHttpResponse response, URI src, File dst)
           throws IOException {
     final String url = src.toString();
-    final int status = response.getStatusLine().getStatusCode();
+    final int status = response.getCode();
     switch (status) {
       case HttpServletResponse.SC_NOT_FOUND:
         return right(Optional.empty());
@@ -493,14 +546,28 @@ public final class WorkspaceImpl implements Workspace {
    * @return the file
    */
   private File downloadIfNecessary(final URI src, final File dst) throws IOException, NotFoundException {
-    HttpGet get = createGetRequest(src, dst, Collections.emptyMap());
+    try {
+      // Only http(s) can be downloaded
+      UrlFetchGuard.requireHttp(src);
+    } catch (IOException e) {
+      throw new NotFoundException(String.format("Could not copy %s to %s", src, dst.getAbsolutePath()), e);
+    }
+
+    Map<String, String> params = Collections.emptyMap();
     while (true) {
       // run the http request and handle its response
       try {
-        HttpResponse response = null;
+        ClassicHttpResponse response = null;
         final Either<String, Optional<File>> result;
         try {
-          response = trustedHttpClient.execute(get);
+          try {
+            response = fetch(src, dst, params);
+          } catch (IOException e) {
+            // The file may not be downloaded from its location, or the request failed. Either way there is no file,
+            // just like before these locations were checked, when it was the request to them which failed.
+            FileUtils.deleteQuietly(dst);
+            throw new NotFoundException(String.format("Could not copy %s to %s", src, dst.getAbsolutePath()), e);
+          }
           result = handleDownloadResponse(response, src, dst);
         } finally {
           if (response != null) {
@@ -517,7 +584,7 @@ public final class WorkspaceImpl implements Workspace {
         }
         // left: file will be ready later
         for (String token : result.left()) {
-          get = createGetRequest(src, dst, Collections.singletonMap("token", token));
+          params = Collections.singletonMap("token", token);
           sleep(60000);
         }
       } catch (TrustedHttpClientException e) {
@@ -525,6 +592,215 @@ public final class WorkspaceImpl implements Workspace {
         throw new NotFoundException(String.format("Could not copy %s to %s", src, dst.getAbsolutePath()), e);
       }
     }
+  }
+
+  /**
+   * Request a file which is to be downloaded.
+   *
+   * <p>The location of a file usually is that of a media package element. Media packages can be handed in by users,
+   * for example when ingesting, so the location is not necessarily one Opencast came up with and may point anywhere.
+   * It is hence requested only if the fetch policy allows it, which is verified for the target of every redirect as
+   * well. Opencast's own hosts are exempt, since that is where the files normally are.
+   *
+   * <p>A request authenticates as Opencast only if it is for one of Opencast's own files, see
+   * {@link #isOpencastFile(URI)}, and only as long as it has not been redirected there from anywhere else. Otherwise, a
+   * location pointing at one of Opencast's own hosts would be requested with the permissions of the system account.
+   *
+   * @return the response, which is not a redirect but may have any other status
+   * @throws IOException
+   *           if the file may not be downloaded from its location
+   */
+  private ClassicHttpResponse fetch(final URI src, final File dst, final Map<String, String> params)
+          throws IOException, TrustedHttpClientException {
+    final UrlFetchGuard guard = new UrlFetchGuard(fetchPolicy, hostResolver, opencastHosts);
+    HttpGet get = createGetRequest(src, dst, params);
+    final Header ifNoneMatch = get.getFirstHeader("If-None-Match");
+
+    // Redirects are followed here instead of by the HTTP client so that the target of every single hop is checked.
+    // Were the client to follow them, one redirect would be enough to reach an address the policy blocks.
+    boolean authenticate = true;
+    for (int hop = 0;; hop++) {
+      final URI target;
+      try {
+        target = get.getUri();
+      } catch (URISyntaxException e) {
+        throw new IOException("Invalid location while trying to download from " + src, e);
+      }
+      // The client connects to the addresses which have been checked only. Were it to resolve the host again, its
+      // name could point somewhere else by then.
+      final DnsResolver dnsResolver = guard.check(target);
+      // Once a hop has not been authenticated, none of the following ones are: a location anywhere else must not be
+      // able to redirect to one of Opencast's own files and have it requested with the system account.
+      authenticate = authenticate && isOpencastFile(target);
+      final ClassicHttpResponse response = trustedHttpClient.executeWithoutRedirects(get, dnsResolver, authenticate);
+      if (response == null) {
+        throw new IOException("No response while trying to download from " + target);
+      }
+
+      boolean done = false;
+      try {
+        final URI redirect = UrlFetchGuard.getRedirectTarget(target, response);
+        if (redirect == null) {
+          done = true;
+          return response;
+        }
+        if (hop >= UrlFetchGuard.MAX_REDIRECTS) {
+          throw new IOException("Too many redirects while trying to download from " + src);
+        }
+        logger.debug("Following redirect from {} to {}", target, redirect);
+        // Start over with a new request, so that nothing the client added for the previous host is passed on
+        get = new HttpGet(redirect);
+        if (ifNoneMatch != null) {
+          get.setHeader(ifNoneMatch);
+        }
+      } finally {
+        if (!done) {
+          EntityUtils.consumeQuietly(response.getEntity());
+          trustedHttpClient.close(response);
+        }
+      }
+    }
+  }
+
+  /**
+   * Whether a URL is one of Opencast's own files, ie whether it is located below the working file repository, the
+   * asset manager or the download server of one of Opencast's own hosts, or among the published files of one of the
+   * nodes of this cluster. These are the locations the workspace downloads from in normal operation, and the only
+   * ones which need the credentials of the system account. Their path must be plain (see
+   * {@link UrlFetchGuard#hasPlainPath(URI)}), so that it cannot be read differently by the server.
+   */
+  boolean isOpencastFile(URI uri) {
+    if (!UrlFetchGuard.hasPlainPath(uri)) {
+      return false;
+    }
+    final HttpHost target = UrlFetchGuard.getTarget(uri);
+    if (target == null || !opencastHosts.test(target)) {
+      return false;
+    }
+    final String location = UrlFetchGuard.getAuthority(target) + uri.getRawPath();
+    for (String fileLocation : opencastFileLocations.get()) {
+      if (location.startsWith(fileLocation)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Add the locations Opencast serves its own files from.
+   *
+   * @return whether all of them could be determined
+   */
+  private boolean addOpencastFileLocations(Set<String> locations) {
+    boolean complete = true;
+    if (wfr != null && wfr.getBaseUri() != null) {
+      locations.add(toFileLocation(wfr.getBaseUri().toString(), ""));
+    }
+    locations.add(toFileLocation(downloadUrl, ""));
+    if (serviceRegistry != null) {
+      // The working file repositories of the other nodes, and the files of the asset manager. Both may be served
+      // from a URL of its own for an organization. The locations are those of all organizations, as they are
+      // remembered for the requests of any of them.
+      complete &= addFileLocations(locations, WorkingFileRepository.SERVICE_TYPE, "",
+          UrlFetchGuard.getWorkingFileRepositoryUrls(organizationDirectoryService));
+      complete &= addFileLocations(locations, ASSET_MANAGER_SERVICE_TYPE, ASSET_MANAGER_FILES_PATH,
+          UrlFetchGuard.getAssetManagerUrls(organizationDirectoryService));
+      complete &= addStaticFileLocations(locations);
+    }
+    return complete;
+  }
+
+  /**
+   * Add the locations the nodes of this cluster serve published files from.
+   *
+   * <p>A node which distributes a file gives it a location below its own download URL, which by default is that of
+   * the node itself and hence differs from the download URL of this node. Other nodes read such a file later on, eg to
+   * add a published event to the search index, and need to authenticate for it like the node which distributed it.
+   * The node serving the file decides about the request based on the user it is made for, see
+   * {@link org.opencastproject.security.api.StaticFileAuthorization}.
+   *
+   * @return whether the locations could be determined
+   */
+  private boolean addStaticFileLocations(Set<String> locations) {
+    try {
+      final List<HostRegistration> hosts = serviceRegistry.getHostRegistrations();
+      if (hosts == null) {
+        return true;
+      }
+      for (HostRegistration host : hosts) {
+        locations.add(toFileLocation(host.getBaseUrl(), STATIC_FILES_PATH));
+      }
+      return true;
+    } catch (ServiceRegistryException e) {
+      // Leave them out rather than authenticating requests to locations which could not be verified. Those known
+      // from before are kept.
+      logger.warn("Unable to determine the locations of the published files of the nodes", e);
+      return false;
+    }
+  }
+
+  /**
+   * Add the locations of the files of a service: below the path of the service on the nodes it is registered at, and
+   * below the same path of the URLs the organizations serve it from.
+   *
+   * @return whether the locations could be determined
+   */
+  private boolean addFileLocations(Set<String> locations, String serviceType, String subPath,
+          Set<String> organizationUrls) {
+    try {
+      final List<ServiceRegistration> registrations = serviceRegistry.getServiceRegistrationsByType(serviceType);
+      if (registrations == null) {
+        return true;
+      }
+      for (ServiceRegistration registration : registrations) {
+        locations.add(toFileLocation(UrlSupport.concat(registration.getHost(), registration.getPath()), subPath));
+        for (String url : organizationUrls) {
+          locations.add(toFileLocation(UrlSupport.concat(url, registration.getPath()), subPath));
+        }
+      }
+      return true;
+    } catch (ServiceRegistryException e) {
+      // Leave them out rather than authenticating requests to locations which could not be verified. Those known
+      // from before are kept.
+      logger.warn("Unable to determine the locations of the {} services", serviceType, e);
+      return false;
+    }
+  }
+
+  /**
+   * Host, port and path of the location of files below a base URL, ending with a slash. Returns {@code null} if the
+   * base URL is not a URL.
+   */
+  private static String toFileLocation(String baseUrl, String subPath) {
+    if (StringUtils.isBlank(baseUrl)) {
+      return null;
+    }
+    try {
+      final URI base = new URI(StringUtils.trim(baseUrl));
+      final HttpHost host = UrlFetchGuard.getTarget(base);
+      if (host == null) {
+        return null;
+      }
+      String path = StringUtils.defaultString(base.getRawPath());
+      path = StringUtils.removeEnd(path, "/") + StringUtils.prependIfMissing(subPath, "/");
+      return UrlFetchGuard.getAuthority(host) + StringUtils.appendIfMissing(path, "/");
+    } catch (URISyntaxException e) {
+      logger.debug("{} is not a valid URL", baseUrl, e);
+      return null;
+    }
+  }
+
+  /**
+   * Host and port of Opencast's own hosts. Apart from the nodes of the cluster and the servers of the organizations,
+   * these are the working file repository and the download server, which may have been given a host name of their
+   * own.
+   */
+  private boolean addOpencastAuthorities(Set<String> hosts) {
+    if (wfr != null && wfr.getBaseUri() != null) {
+      hosts.add(UrlFetchGuard.getAuthority(wfr.getBaseUri().toString()));
+    }
+    hosts.add(UrlFetchGuard.getAuthority(downloadUrl));
+    return UrlFetchGuard.addOpencastAuthorities(hosts, serviceRegistry, organizationDirectoryService);
   }
 
   /**
@@ -546,7 +822,7 @@ public final class WorkspaceImpl implements Workspace {
    *
    * @return the destination file
    */
-  private static File downloadTo(final HttpResponse response, final File dst) throws IOException {
+  private static File downloadTo(final ClassicHttpResponse response, final File dst) throws IOException {
     // ignore return value
     dst.createNewFile();
     try (InputStream in = response.getEntity().getContent()) {
@@ -795,7 +1071,7 @@ public final class WorkspaceImpl implements Workspace {
   File toWorkspaceFile(URI uri) {
     // MH-11497: Fix for compatibility with stream security: the query parameters are deleted.
     // TODO Refactor this class to use the URI class and methods instead of String for handling URIs
-    String uriString = UriBuilder.fromUri(uri).replaceQuery(null).build().toString();
+    String uriString = UrlSupport.withoutQueryAndFragment(uri);
     String wfrPrefix = wfr.getBaseUri().toString();
     String serverPath = FilenameUtils.getPath(uriString);
     if (uriString.startsWith(wfrPrefix)) {
@@ -803,8 +1079,9 @@ public final class WorkspaceImpl implements Workspace {
     } else {
       serverPath = serverPath.replaceAll(":/*", "_");
     }
-    String wsDirectoryPath = PathSupport.concat(wsRoot, serverPath);
+    String wsDirectoryPath = Paths.get(wsRoot, serverPath).toString();
     File wsDirectory = new File(wsDirectoryPath);
+    FileSupport.requireWithinRoot(wsDirectory, new File(wsRoot));
     wsDirectory.mkdirs();
 
     String safeFileName = toSafeName(FilenameUtils.getName(uriString));
@@ -814,14 +1091,38 @@ public final class WorkspaceImpl implements Workspace {
     return new File(wsDirectory, safeFileName);
   }
 
-  /** Return a file object pointing into the workspace. */
+  /**
+   * Return a file object pointing into the workspace. The path components (media package and
+   * element identifiers) are checked to stay within the workspace root (see
+   * {@link FileSupport#requireWithinRoot(File, File)}).
+   *
+   * @throws IllegalStateException
+   *         if the file is outside the workspace root
+   */
   private File workspaceFile(String... path) {
-    return new File(path(cons(String.class, wsRoot, path)));
+    return FileSupport.requireWithinRoot(Paths.get(wsRoot, path).toFile(), new File(wsRoot));
   }
 
-  /** Return a file object pointing into the working file repository. */
+  /**
+   * Whether files of the working file repository can be accessed directly on the file system, which needs a path and
+   * a URL prefix.
+   */
+  private boolean hasPathMappable() {
+    return pathMappable != null
+        && StringUtils.isNotBlank(pathMappable.getPathPrefix())
+        && StringUtils.isNotBlank(pathMappable.getUrlPrefix());
+  }
+
+  /**
+   * Return a file object pointing into the working file repository.
+   *
+   * @throws IllegalStateException
+   *         if the file is outside the working file repository root
+   */
   private File workingFileRepositoryFile(String... path) {
-    return new File(path(cons(String.class, pathMappable.getPathPrefix(), path)));
+    return FileSupport.requireWithinRoot(
+            Paths.get(pathMappable.getPathPrefix(), path).toFile(),
+            new File(pathMappable.getPathPrefix()));
   }
 
   /**
@@ -894,6 +1195,21 @@ public final class WorkspaceImpl implements Workspace {
     this.securityService = securityService;
   }
 
+  /** Replace the resolver for host names, which is meant for tests only. */
+  void setHostResolver(UrlFetchGuard.HostResolver hostResolver) {
+    this.hostResolver = hostResolver;
+  }
+
+  @Reference
+  public void setServiceRegistry(ServiceRegistry serviceRegistry) {
+    this.serviceRegistry = serviceRegistry;
+  }
+
+  @Reference
+  public void setOrganizationDirectoryService(OrganizationDirectoryService organizationDirectoryService) {
+    this.organizationDirectoryService = organizationDirectoryService;
+  }
+
   private static final long TIMEOUT = 2L * 60L * 1000L;
   private static final long INTERVAL = 1000L;
 
@@ -903,7 +1219,7 @@ public final class WorkspaceImpl implements Workspace {
           .fold(
               chuck(),
               status -> {
-                if (ne(status, expectedStatus)) {
+                if (!Objects.equals(status, expectedStatus)) {
                   final String msg = String.format(errorMsg, uri.toString());
                   logger.warn(msg);
                   chuck(new IOException(msg));

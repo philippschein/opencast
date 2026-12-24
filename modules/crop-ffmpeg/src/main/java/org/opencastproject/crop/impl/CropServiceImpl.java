@@ -34,6 +34,7 @@ import org.opencastproject.security.api.SecurityService;
 import org.opencastproject.security.api.UserDirectoryService;
 import org.opencastproject.serviceregistry.api.ServiceRegistry;
 import org.opencastproject.serviceregistry.api.ServiceRegistryException;
+import org.opencastproject.util.FFmpegUtil;
 import org.opencastproject.util.LoadUtil;
 import org.opencastproject.util.NotFoundException;
 import org.opencastproject.workspace.api.Workspace;
@@ -42,9 +43,10 @@ import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.osgi.service.cm.ConfigurationException;
-import org.osgi.service.cm.ManagedService;
 import org.osgi.service.component.ComponentContext;
+import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Modified;
 import org.osgi.service.component.annotations.Reference;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,9 +57,11 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Dictionary;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -74,12 +78,12 @@ import java.util.regex.Pattern;
  */
 @Component(
     immediate = true,
-    service = { CropService.class,ManagedService.class },
+    service = { CropService.class },
     property = {
         "service.description=Video Scale Service"
     }
 )
-public class CropServiceImpl extends AbstractJobProducer implements CropService, ManagedService {
+public class CropServiceImpl extends AbstractJobProducer implements CropService {
 
   /**
    * Resulting collection in the working file repository
@@ -97,9 +101,6 @@ public class CropServiceImpl extends AbstractJobProducer implements CropService,
    * Path to the executable
    */
   protected String binary;
-
-  public static final String FFMPEG_BINARY_CONFIG = "org.opencastproject.composer.ffmpeg.path";
-  public static final String FFMPEG_BINARY_DEFAULT = "ffmpeg";
 
   /**
    * The load introduced on the system by creating a caption job
@@ -200,16 +201,16 @@ public class CropServiceImpl extends AbstractJobProducer implements CropService,
    */
   public CropServiceImpl() {
     super(JOB_TYPE);
-    this.binary = FFMPEG_BINARY_DEFAULT;
+    this.binary = FFmpegUtil.FFMPEG_BINARY_DEFAULT;
     this.regexPattern = Pattern.compile(DEFAULT_CROP_FFMPEG_REGEX);
   }
 
-  @Override
-  public void activate(ComponentContext cc) {
+  @Activate
+  public void activate(ComponentContext cc, Map<String, Object> properties) throws ConfigurationException {
     super.activate(cc);
-    final String path = cc.getBundleContext().getProperty(FFMPEG_BINARY_CONFIG);
-    this.binary = StringUtils.defaultIfBlank(path, FFMPEG_BINARY_DEFAULT);
-    logger.debug("Configuration {}: {}", FFMPEG_BINARY_CONFIG, binary);
+    this.binary = FFmpegUtil.ffmpegBinary(cc.getBundleContext());
+    logger.debug("ffmpeg binary set to {}", binary);
+    updated(properties);
   }
 
   private Track startCropping(Track track) throws CropException {
@@ -243,19 +244,30 @@ public class CropServiceImpl extends AbstractJobProducer implements CropService,
     return cropTrack;
   }
 
-  private File cropFFmpeg(File mediaFile) throws CropException {
-    String[] command = new String[] {
-        binary,
-        "-i", mediaFile.getAbsolutePath(),
-        "-vf", "cropdetect=" + greyScaleLimit + ":" + round + ":" + reset,
-        additionalParameters,
-        "-f", "null",
-        "-"
-    };
-    String commandline = StringUtils.join(command, " ");
-    logger.info("Running {}", commandline);
+  /**
+   * Split the configured additional FFmpeg parameters into separate arguments.
+   *
+   * @return the additional parameters, or an empty list if none are configured
+   */
+  private List<String> additionalParameterTokens() {
+    String[] tokens = StringUtils.split(additionalParameters);
+    return tokens == null ? Collections.emptyList() : Arrays.asList(tokens);
+  }
 
-    ProcessBuilder pbuilder = new ProcessBuilder(commandline.split(" "));
+  private File cropFFmpeg(File mediaFile) throws CropException {
+    List<String> command = new ArrayList<>();
+    command.add(binary);
+    command.add("-i");
+    command.add(mediaFile.getAbsolutePath());
+    command.add("-vf");
+    command.add("cropdetect=" + greyScaleLimit + ":" + round + ":" + reset);
+    command.addAll(additionalParameterTokens());
+    command.add("-f");
+    command.add("null");
+    command.add("-");
+    logger.info("Running {}", command);
+
+    ProcessBuilder pbuilder = new ProcessBuilder(command);
     pbuilder.redirectErrorStream(true);
 
     int cropValue = 0;
@@ -306,20 +318,19 @@ public class CropServiceImpl extends AbstractJobProducer implements CropService,
     // FFmpeg command for cropping video
     logger.info("String for startCropping command: {}", crop);
     String croppedOutputPath = FilenameUtils.removeExtension(mediaFile.getAbsolutePath())
-        .concat(RandomStringUtils.randomAlphanumeric(8) + targetExtension);
-    String[] cropCommand = new String[] {
-        binary,
-        "-i", mediaFile.getAbsolutePath(),
-        "-vf", crop,
-        additionalParameters,
-        croppedOutputPath
-    };
-    String cropCommandline = StringUtils.join(cropCommand, " ");
-
-    logger.info("Running {}", cropCommandline);
+        .concat(RandomStringUtils.secure().nextAlphanumeric(8) + targetExtension);
+    List<String> cropCommand = new ArrayList<>();
+    cropCommand.add(binary);
+    cropCommand.add("-i");
+    cropCommand.add(mediaFile.getAbsolutePath());
+    cropCommand.add("-vf");
+    cropCommand.add(crop.trim());
+    cropCommand.addAll(additionalParameterTokens());
+    cropCommand.add(croppedOutputPath);
+    logger.info("Running {}", cropCommand);
 
     try {
-      Process process = new ProcessBuilder(cropCommandline.split(" "))
+      Process process = new ProcessBuilder(cropCommand)
           .redirectError(ProcessBuilder.Redirect.DISCARD)
           .redirectOutput(ProcessBuilder.Redirect.DISCARD)
           .start();
@@ -378,15 +389,15 @@ public class CropServiceImpl extends AbstractJobProducer implements CropService,
   }
 
   /**
-   * {@inheritDoc}
+   * OSGi callback when the configuration is updated.
    *
-   * @see org.osgi.service.cm.ManagedService#updated(java.util.Dictionary)
+   * @param dictionary
+   *          the configuration properties
+   * @throws ConfigurationException
+   *           if the configuration is invalid
    */
-  @Override
-  public void updated(Dictionary<String, ?> dictionary) throws ConfigurationException {
-    if (dictionary == null) {
-      return;
-    }
+  @Modified
+  public void updated(Map<String, Object> dictionary) throws ConfigurationException {
     logger.debug("Configuring the cropper");
 
     if (dictionary.get(CROP_FFMPEG_GREYSCALE_LIMIT) != null) {

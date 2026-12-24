@@ -118,28 +118,41 @@ The lifetime of the signed URLs can be configured by setting a custom value for 
 The signed URLs can also be configured to restrict access to the user’s IP address by setting the property
 `url.signing.use.client.ip` to true. By default this is disabled.
 
+If you run Opencast behind a reverse proxy, that restriction depends on Opencast learning the client’s address from
+the proxy rather than from the client itself. Make sure your proxy is listed in
+[Trusted Proxies](../trusted-proxies.md) before turning this on, since otherwise clients get to choose the address
+their URLs are bound to.
+
 Overview of configuration files for services that are able to automatically sign URLs on behalf of users:
 
 |URLs That Are Signed     |Configuration File Name                                                    |
 |-------------------------|---------------------------------------------------------------------------|
 |Video player content     | org.opencastproject.security.urlsigning.SigningMediaPackageSerializer.cfg |
 |Admin UI links           | org.opencastproject.adminui.endpoint.OsgiEventEndpoint.cfg                |
+|Video editor content     | org.opencastproject.editor.EditorServiceImpl.cfg                          |
 
-The URLs will be signed by the first signing provider that will accept the URL’s path based upon the signing provider’s
-configuration. This makes it flexible to support many different scenarios. For example, we could configure the signing
-provider to have one key for any URL that begins with one scheme, such as http, which would cover all of the URLs to be
-signed with a single key. Or it could be configured so that each different scheme and hostname pair would have a
-different keys protecting each host’s URLs separately etc. Having the timing configurations separate from the key
-configuration allows the different types of URLs to be signed differently depending on the needs of the users without
-needing to configure this timing for all of the different keys.
-<!-- _Very wordy.If this paragraph of examples is necessary, consider making it a list instead (and not full complete sentences) -->
+The URLs will be signed by the first signing provider that accepts the URL’s path, based on the signing provider’s
+configuration. This supports many different scenarios, for example:
+
+* One key for all URLs starting with a scheme such as `http`, so that a single key signs all URLs.
+* A separate key for each pair of scheme and host name, so that each host’s URLs are protected by their own key.
+
+Since the timing configuration is separate from the key configuration, different types of URLs can be signed with
+different timing without configuring it for every key.
 
 ### Signing for Opencast-internal access
 
 Signing of requests for internal use is performed by a core component called *TrustedHttpClientImpl*, which is used to
 establish all internal HTTP connections. More specifically, the HTTP client needs access to internal storage areas such
-as the working file repository as well as to distributed artifacts on the downloads and streaming servers, all of which
-are protected by verification components.
+as the working file repository and the asset manager as well as to distributed artifacts on the download server
+configured as `org.opencastproject.download.url`, all of which are protected by verification components.
+
+When Opencast downloads the file of a media package element, the request is signed for these locations and for the
+published files the nodes of the cluster serve below `/static` only. A download from any other URL is not signed, even
+if one of the configured keys matches it, since the location of a file may have been handed in by a user. Files which
+Opencast needs to download from a server protected by stream security hence have to be served from the configured
+download URL. If that is not `/static` on the node which distributes the files, set `org.opencastproject.download.url`
+to the same value on all nodes of the cluster.
 
 The default expiration time for signed internal requests is 60 seconds. This can be changed by setting a value in
 seconds for the `org.opencastproject.security.internal.url.signing.duration` property in the `custom.properties`
@@ -331,9 +344,5 @@ Inspecting and modifying the policy is useful for advanced testing, such as:
 * URLs where the policy was modified and resigned with a different key
 
 ## Further information
-
-For an overview of Stream Security: <!-- _This info is already given at the very beginning of the page! -->
-
-* [Stream Security Overview](stream-security-overview.md)
 
 For further developer information, please have a look at the stream security section in the developer guide.

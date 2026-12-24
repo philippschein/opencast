@@ -28,8 +28,10 @@ import org.opencastproject.authorization.xacml.XACMLUtils;
 import org.opencastproject.capture.CaptureParameters;
 import org.opencastproject.ingest.api.IngestException;
 import org.opencastproject.ingest.api.IngestService;
+import org.opencastproject.ingest.api.MediaFetchException;
 import org.opencastproject.ingest.impl.IngestServiceImpl;
 import org.opencastproject.job.api.JobProducer;
+import org.opencastproject.mediapackage.Catalog;
 import org.opencastproject.mediapackage.EName;
 import org.opencastproject.mediapackage.MediaPackage;
 import org.opencastproject.mediapackage.MediaPackageBuilderFactory;
@@ -45,13 +47,13 @@ import org.opencastproject.metadata.dublincore.DublinCoreCatalog;
 import org.opencastproject.metadata.dublincore.DublinCoreCatalogService;
 import org.opencastproject.metadata.dublincore.DublinCoreXmlFormat;
 import org.opencastproject.metadata.dublincore.DublinCores;
+import org.opencastproject.metadata.dublincore.OpencastMetadataCodec;
 import org.opencastproject.rest.AbstractJobProducerEndpoint;
 import org.opencastproject.scheduler.api.SchedulerConflictException;
 import org.opencastproject.scheduler.api.SchedulerException;
 import org.opencastproject.security.api.AccessControlList;
 import org.opencastproject.security.api.AccessControlParser;
 import org.opencastproject.security.api.AccessControlParsingException;
-import org.opencastproject.security.api.TrustedHttpClient;
 import org.opencastproject.security.api.UnauthorizedException;
 import org.opencastproject.serviceregistry.api.ServiceRegistry;
 import org.opencastproject.util.NotFoundException;
@@ -62,20 +64,17 @@ import org.opencastproject.util.doc.rest.RestService;
 import org.opencastproject.workflow.api.JaxbWorkflowInstance;
 import org.opencastproject.workflow.api.WorkflowInstance;
 import org.opencastproject.workflow.api.XmlWorkflowParser;
+import org.opencastproject.workingfilerepository.api.WorkingFileRepository;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 
-import org.apache.commons.fileupload.FileItemIterator;
-import org.apache.commons.fileupload.FileItemStream;
-import org.apache.commons.fileupload.FileUploadException;
-import org.apache.commons.fileupload.servlet.ServletFileUpload;
-import org.apache.commons.fileupload.util.Streams;
+import org.apache.commons.fileupload2.core.FileItemInput;
+import org.apache.commons.fileupload2.core.FileItemInputIterator;
+import org.apache.commons.fileupload2.javax.JavaxServletDiskFileUpload;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.exception.ExceptionUtils;
-import org.apache.http.HttpResponse;
-import org.apache.http.client.methods.HttpGet;
 import org.osgi.service.component.ComponentContext;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
@@ -98,7 +97,11 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -141,7 +144,6 @@ import javax.ws.rs.core.Response.Status;
     property = {
         "service.description=Ingest REST Endpoint",
         "opencast.service.type=org.opencastproject.ingest",
-        "opencast.service.path=/ingest",
         "opencast.service.jobproducer=true"
     }
 )
@@ -162,11 +164,21 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
   /** The http request parameter used to provide the workflow definition id */
   protected static final String WORKFLOW_DEFINITION_ID_PARAM = "workflowDefinitionId";
 
+  /** Description of the ACL parameter of the multipart ingest endpoints */
+  private static final String ACL_PARAM_DESCRIPTION = "Access control list of the episode in one of these formats: "
+      + "Opencast JSON like {\"acl\":{\"ace\":[{\"role\":\"ROLE_USER\",\"action\":\"read\",\"allow\":true}]}}"
+      + " (allow is optional and defaults to true), or "
+      + "Opencast XML with the root element acl in the namespace http://org.opencastproject.security containing ace "
+      + "elements with role, action and allow. "
+      + "Send {\"acl\":{\"ace\":[]}} for an intentionally empty ACL. An empty field is ignored, like all other "
+      + "fields. XACML and the bare JSON array used by the External API are not accepted. Invalid ACLs, including "
+      + "those with unknown keys or elements, are rejected with 400 Bad Request.";
+
   /** The default workflow definition */
   private String defaultWorkflowDefinitionId = null;
 
-  /** The http client */
-  private TrustedHttpClient httpClient;
+  /** The working file repository, which holds the elements the ingest service has stored */
+  private WorkingFileRepository workingFileRepository;
 
   /** Dublin Core Terms: http://purl.org/dc/terms/ */
   private static final List<String> dcterms = Arrays.asList("abstract", "accessRights", "accrualMethod",
@@ -177,6 +189,13 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
           "isRequiredBy", "issued", "isVersionOf", "language", "license", "mediator", "medium", "modified",
           "provenance", "publisher", "references", "relation", "replaces", "requires", "rights", "rightsHolder",
           "source", "spatial", "subject", "tableOfContents", "temporal", "title", "type", "valid");
+
+  /**
+   * Dublin Core Terms which are interpreted as a single date further down the line and therefore need to be
+   * parsable as one. Note that "temporal" is deliberately absent: it carries a DCMI period
+   * (start=...; end=...;), not a plain date, and is decoded with decodeMandatoryPeriod elsewhere.
+   */
+  private static final List<String> DATE_DCTERMS = Arrays.asList("created", "date");
 
   /** Formatter to for the date into a string */
   private static final DateFormat DATE_FORMAT = new SimpleDateFormat(IngestService.UTC_DATE_FORMAT);
@@ -302,7 +321,7 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
   @Path("discardMediaPackage")
   @RestQuery(
       name = "discardMediaPackage",
-      description = "Discard a media package",
+      description = "Discard a media package, as application/x-www-form-urlencoded",
       restParameters = {
           @RestParameter(description = "Given media package to be destroyed", isRequired = true, name = "mediaPackage",
               type = RestParameter.Type.TEXT)
@@ -313,6 +332,40 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
       },
       returnDescription = "")
   public Response discardMediaPackage(@FormParam("mediaPackage") String mpx) {
+    return discardMediaPackageElement(mpx);
+  }
+
+  @POST
+  @Consumes(MediaType.MULTIPART_FORM_DATA)
+  @Path("discardMediaPackage")
+  @RestQuery(
+      name = "discardMediaPackageAsMultipart",
+      description = "Discard a media package, as multipart/form-data",
+      restParameters = {
+          @RestParameter(description = "Given media package to be destroyed", isRequired = true, name = "mediaPackage",
+              type = RestParameter.Type.TEXT)
+      },
+      responses = {
+          @RestResponse(description = "", responseCode = HttpServletResponse.SC_OK),
+          @RestResponse(description = "", responseCode = HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
+      },
+      returnDescription = "")
+  public Response discardMediaPackageAsMultipart(@Context HttpServletRequest request) {
+    String mpx = null;
+    try {
+      for (FileItemInputIterator iter = new JavaxServletDiskFileUpload().getItemIterator(request); iter.hasNext();) {
+        FileItemInput item = iter.next();
+        if (item.isFormField() && "mediaPackage".equals(item.getFieldName())) {
+          mpx = IOUtils.toString(item.getInputStream(), StandardCharsets.UTF_8);
+        }
+      }
+    } catch (IOException e) {
+      return Response.status(Status.BAD_REQUEST).build();
+    }
+    return discardMediaPackageElement(mpx);
+  }
+
+  private Response discardMediaPackageElement(String mpx) {
     logger.debug("discardMediaPackage(MediaPackage): {}", mpx);
     try {
       MediaPackage mp = MP_FACTORY.newMediaPackageBuilder().loadFromXml(mpx);
@@ -342,7 +395,8 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
       },
       responses = {
           @RestResponse(description = "Returns augmented media package", responseCode = HttpServletResponse.SC_OK),
-          @RestResponse(description = "Media package not valid", responseCode = HttpServletResponse.SC_BAD_REQUEST),
+          @RestResponse(description = "Media package not valid or content not fetchable",
+              responseCode = HttpServletResponse.SC_BAD_REQUEST),
           @RestResponse(description = "", responseCode = HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
       },
       returnDescription = "")
@@ -360,6 +414,8 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
       }
       mp = ingestService.addTrack(new URI(url), MediaPackageElementFlavor.parseFlavor(flavor), tagsArray, mp);
       return Response.ok(mp).build();
+    } catch (MediaFetchException e) {
+      return fetchFailed(e);
     } catch (Exception e) {
       logger.warn("Unable to add mediapackage track", e);
       return Response.serverError().status(Status.INTERNAL_SERVER_ERROR).build();
@@ -410,7 +466,8 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
       },
       responses = {
           @RestResponse(description = "Returns augmented media package", responseCode = HttpServletResponse.SC_OK),
-          @RestResponse(description = "Media package not valid", responseCode = HttpServletResponse.SC_BAD_REQUEST),
+          @RestResponse(description = "Media package not valid or content not fetchable",
+              responseCode = HttpServletResponse.SC_BAD_REQUEST),
           @RestResponse(description = "", responseCode = HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
       },
       returnDescription = "")
@@ -426,6 +483,8 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
 
       mp = ingestService.addPartialTrack(new URI(url), MediaPackageElementFlavor.parseFlavor(flavor), startTime, mp);
       return Response.ok(mp).build();
+    } catch (MediaFetchException e) {
+      return fetchFailed(e);
     } catch (Exception e) {
       logger.warn("Unable to add partial track", e);
       return Response.serverError().status(Status.INTERNAL_SERVER_ERROR).build();
@@ -478,7 +537,8 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
       },
       responses = {
           @RestResponse(description = "Returns augmented media package", responseCode = HttpServletResponse.SC_OK),
-          @RestResponse(description = "Media package not valid", responseCode = HttpServletResponse.SC_BAD_REQUEST),
+          @RestResponse(description = "Media package not valid or content not fetchable",
+              responseCode = HttpServletResponse.SC_BAD_REQUEST),
           @RestResponse(description = "", responseCode = HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
       },
       returnDescription = "")
@@ -497,6 +557,8 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
       MediaPackage resultingMediaPackage = ingestService.addCatalog(new URI(url),
               MediaPackageElementFlavor.parseFlavor(flavor), tagsArray, mp);
       return Response.ok(resultingMediaPackage).build();
+    } catch (MediaFetchException e) {
+      return fetchFailed(e);
     } catch (Exception e) {
       logger.warn("Unable to add catalog", e);
       return Response.serverError().status(Status.INTERNAL_SERVER_ERROR).build();
@@ -549,7 +611,8 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
       },
       responses = {
           @RestResponse(description = "Returns augmented media package", responseCode = HttpServletResponse.SC_OK),
-          @RestResponse(description = "Media package not valid", responseCode = HttpServletResponse.SC_BAD_REQUEST),
+          @RestResponse(description = "Media package not valid or content not fetchable",
+              responseCode = HttpServletResponse.SC_BAD_REQUEST),
           @RestResponse(description = "", responseCode = HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
       },
       returnDescription = "")
@@ -567,6 +630,8 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
       }
       mp = ingestService.addAttachment(new URI(url), MediaPackageElementFlavor.parseFlavor(flavor), tagsArray, mp);
       return Response.ok(mp).build();
+    } catch (MediaFetchException e) {
+      return fetchFailed(e);
     } catch (Exception e) {
       logger.warn("Unable to add attachment", e);
       return Response.serverError().status(Status.INTERNAL_SERVER_ERROR).build();
@@ -610,17 +675,17 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
       Long startTime = null;
       String[] tags = null;
       /* Only accept multipart/form-data */
-      if (!ServletFileUpload.isMultipartContent(request)) {
+      if (!JavaxServletDiskFileUpload.isMultipartContent(request)) {
         logger.trace("request isn't multipart-form-data");
         return Response.serverError().status(Status.BAD_REQUEST).build();
       }
       boolean isDone = false;
-      for (FileItemIterator iter = new ServletFileUpload().getItemIterator(request); iter.hasNext();) {
-        FileItemStream item = iter.next();
+      for (FileItemInputIterator iter = new JavaxServletDiskFileUpload().getItemIterator(request); iter.hasNext();) {
+        FileItemInput item = iter.next();
         String fieldName = item.getFieldName();
         if (item.isFormField()) {
           if ("flavor".equals(fieldName)) {
-            String flavorString = Streams.asString(item.openStream(), "UTF-8");
+            String flavorString = IOUtils.toString(item.getInputStream(), StandardCharsets.UTF_8);
             logger.trace("flavor: {}", flavorString);
             if (flavorString != null) {
               try {
@@ -632,12 +697,12 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
               }
             }
           } else if ("tags".equals(fieldName)) {
-            String tagsString = Streams.asString(item.openStream(), "UTF-8");
+            String tagsString = IOUtils.toString(item.getInputStream(), StandardCharsets.UTF_8);
             logger.trace("tags: {}", tagsString);
             tags = tagsString.split(",");
           } else if ("mediaPackage".equals(fieldName)) {
             try {
-              String mediaPackageString = Streams.asString(item.openStream(), "UTF-8");
+              String mediaPackageString = IOUtils.toString(item.getInputStream(), StandardCharsets.UTF_8);
               logger.trace("mediaPackage: {}", mediaPackageString);
               mp = MP_FACTORY.newMediaPackageBuilder().loadFromXml(mediaPackageString);
             } catch (MediaPackageException e) {
@@ -645,7 +710,7 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
               return Response.serverError().status(Status.BAD_REQUEST).build();
             }
           } else if ("startTime".equals(fieldName) && "/ingest/addPartialTrack".equals(request.getPathInfo())) {
-            String startTimeString = Streams.asString(item.openStream(), "UTF-8");
+            String startTimeString = IOUtils.toString(item.getInputStream(), StandardCharsets.UTF_8);
             logger.trace("startTime: {}", startTime);
             try {
               startTime = Long.parseLong(startTimeString);
@@ -661,7 +726,7 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
             return Response.serverError().status(Status.BAD_REQUEST).build();
           }
           fileName = item.getName();
-          in = item.openStream();
+          in = item.getInputStream();
           isDone = true;
         }
         if (isDone) {
@@ -803,7 +868,7 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
               name = "seriesDCCatalogUri", type = RestParameter.Type.STRING),
           @RestParameter(description = "Series DublinCore Catalog", isRequired = false, name = "seriesDCCatalog",
               type = RestParameter.Type.STRING),
-          @RestParameter(description = "Access control list in XACML or JSON form", isRequired = false, name = "acl",
+          @RestParameter(description = ACL_PARAM_DESCRIPTION, isRequired = false, name = "acl",
               type = RestParameter.Type.STRING),
           @RestParameter(description = "Tag of the next media file", isRequired = false, name = "tag",
               type = RestParameter.Type.STRING),
@@ -923,7 +988,7 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
               name = "seriesDCCatalogUri", type = RestParameter.Type.STRING),
           @RestParameter(description = "Series DublinCore Catalog", isRequired = false, name = "seriesDCCatalog",
               type = RestParameter.Type.STRING),
-          @RestParameter(description = "Access control list in XACML or JSON form", isRequired = false, name = "acl",
+          @RestParameter(description = ACL_PARAM_DESCRIPTION, isRequired = false, name = "acl",
               type = RestParameter.Type.STRING),
           @RestParameter(description = "Tag of the next media file", isRequired = false, name = "tag",
               type = RestParameter.Type.STRING),
@@ -948,19 +1013,27 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
     boolean flavorAlreadyUsed = false;
     MediaPackageElementFlavor flavor = null;
     List<String> tags = new ArrayList<>();
+    // Everything stored for the media package is discarded unless it was handed over for processing. Otherwise a
+    // rejected request would leave its uploads behind, and the client does not even learn the media package id.
+    MediaPackage mp = null;
+    boolean ingestStarted = false;
     try {
-      MediaPackage mp = ingestService.createMediaPackage();
+      mp = ingestService.createMediaPackage();
       DublinCoreCatalog dcc = null;
       Map<String, String> workflowProperties = new HashMap<>();
       int seriesDCCatalogNumber = 0;
       int episodeDCCatalogNumber = 0;
       boolean hasMedia = false;
-      if (ServletFileUpload.isMultipartContent(request)) {
-        for (FileItemIterator iter = new ServletFileUpload().getItemIterator(request); iter.hasNext();) {
-          FileItemStream item = iter.next();
+      // The identifier the request asks for. The media package keeps the one it has been created with until it is
+      // ingested, since that is where its elements are stored.
+      String requestedId = null;
+      AccessControlList episodeAcl = null;
+      if (JavaxServletDiskFileUpload.isMultipartContent(request)) {
+        for (FileItemInputIterator iter = new JavaxServletDiskFileUpload().getItemIterator(request); iter.hasNext();) {
+          FileItemInput item = iter.next();
           if (item.isFormField()) {
             String fieldName = item.getFieldName();
-            String value = Streams.asString(item.openStream(), "UTF-8");
+            String value = IOUtils.toString(item.getInputStream(), StandardCharsets.UTF_8);
             logger.trace("form field {}: {}", fieldName, value);
             /* Ignore empty fields */
             if ("".equals(value)) {
@@ -982,7 +1055,15 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
             } else if (dcterms.contains(fieldName)) {
               if ("identifier".equals(fieldName)) {
                 /* Use the identifier for the mediapackage */
-                mp.setIdentifier(new IdImpl(value));
+                requestedId = value;
+              }
+              /* Reject unparsable dates here rather than letting them fail much later during indexing */
+              if (DATE_DCTERMS.contains(fieldName)) {
+                try {
+                  OpencastMetadataCodec.decodeDate(value);
+                } catch (IllegalArgumentException e) {
+                  return badRequest(String.format("Could not parse date '%s' for field '%s'", value, fieldName), e);
+                }
               }
               if (dcc == null) {
                 dcc = dublinCoreService.newInstance();
@@ -993,8 +1074,18 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
             } else if ("episodeDCCatalogUri".equals(fieldName)) {
               try {
                 URI dcUrl = new URI(value);
+                final Set<String> knownCatalogs = Arrays.stream(mp.getCatalogs())
+                    .map(Catalog::getIdentifier)
+                    .collect(Collectors.toSet());
                 ingestService.addCatalog(dcUrl, MediaPackageElements.EPISODE, null, mp);
-                updateMediaPackageID(mp, dcUrl);
+                // Read the identifier from the copy which has just been stored rather than fetching the URL a second
+                // time: the ingest service checked what it fetched, while a second request could be answered
+                // differently, eg with a redirect to an internal address.
+                for (Catalog catalog : mp.getCatalogs()) {
+                  if (!knownCatalogs.contains(catalog.getIdentifier())) {
+                    requestedId = Objects.toString(readMediaPackageID(mp, catalog), requestedId);
+                  }
+                }
                 episodeDCCatalogNumber += 1;
               } catch (java.net.URISyntaxException e) {
                 return badRequest(String.format("Invalid URI %s for episodeDCCatalogUri", value), e);
@@ -1009,7 +1100,7 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
                 ingestService.addCatalog(is, fileName, MediaPackageElements.EPISODE, mp);
                 episodeDCCatalogNumber += 1;
                 is.reset();
-                updateMediaPackageID(mp, is);
+                requestedId = Objects.toString(readMediaPackageID(is), requestedId);
               } catch (Exception e) {
                 return badRequest("Could not parse XML Dublin Core catalog", e);
               }
@@ -1035,19 +1126,17 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
                 return badRequest("Could not parse XML Dublin Core catalog", e);
               }
 
-              // Add ACL in JSON, XML or XACML format
+              // ACL in JSON or XML format. Stored as XACML after all fields are read since the XACML refers to the
+              // final media package identifier.
             } else if ("acl".equals(fieldName)) {
-              InputStream inputStream = new ByteArrayInputStream(value.getBytes(StandardCharsets.UTF_8));
-              AccessControlList acl;
-              try {
-                acl = AccessControlParser.parseAcl(inputStream);
-                inputStream = new ByteArrayInputStream(XACMLUtils.getXacml(mp, acl).getBytes(StandardCharsets.UTF_8));
-              } catch (AccessControlParsingException e) {
-                // Couldn't parse this → already XACML. Why again are we using three different formats?
-                logger.debug("Unable to parse ACL, guessing that this is already XACML");
-                inputStream.reset();
+              if (episodeAcl != null) {
+                return badRequest("Only one ACL may be specified", null);
               }
-              ingestService.addAttachment(inputStream, "episode-security.xml", XACML_POLICY_EPISODE, mp);
+              try {
+                episodeAcl = AccessControlParser.parseAclStrict(value);
+              } catch (AccessControlParsingException e) {
+                return badRequest("Could not parse ACL: " + e.getMessage(), e);
+              }
 
               /* Add media files by URL */
             } else if ("mediaUri".equals(fieldName)) {
@@ -1078,7 +1167,7 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
               return badRequest("A flavor has to be specified in the request prior to the content BODY", null);
             }
             warnIfFlavorAlreadyUsed(flavorAlreadyUsed);
-            ingestService.addTrack(item.openStream(), item.getName(), flavor, tags.toArray(new String[0]), mp);
+            ingestService.addTrack(item.getInputStream(), item.getName(), flavor, tags.toArray(new String[0]), mp);
             flavorAlreadyUsed = true;
             tags.clear();
             hasMedia = true;
@@ -1107,19 +1196,59 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
           return badRequest("Rejected ingest without episode metadata. At least provide a title.", null);
         }
 
-        WorkflowInstance workflow = (wdID == null)
-            ? ingestService.ingest(mp)
-            : ingestService.ingest(mp, wdID, workflowProperties);
+        if (episodeAcl != null) {
+          // The policy names the media package it belongs to, which is ingested with the requested identifier
+          MediaPackage named = mp;
+          if (requestedId != null) {
+            named = (MediaPackage) mp.clone();
+            named.setIdentifier(new IdImpl(requestedId));
+          }
+          String xacml = XACMLUtils.getXacml(named, episodeAcl);
+          try (InputStream in = new ByteArrayInputStream(xacml.getBytes(StandardCharsets.UTF_8))) {
+            ingestService.addAttachment(in, "episode-security.xml", XACML_POLICY_EPISODE, mp);
+          }
+        }
+
+        // From here on, the files belong to the ingest, even if it fails
+        ingestStarted = true;
+        WorkflowInstance workflow = ingestService.ingestWithIdentifier(mp, requestedId, wdID,
+            wdID == null ? null : workflowProperties);
         return Response.ok(new JaxbWorkflowInstance(workflow)).build();
       }
       return Response.serverError().status(Status.BAD_REQUEST).build();
-    } catch (IllegalArgumentException e) {
-      return badRequest(e.getMessage(), e);
+    } catch (IllegalArgumentException | UnauthorizedException e) {
+      return refused(e);
     } catch (IllegalStateException e) {
       return Response.status(Status.CONFLICT).entity(e.getMessage()).build();
+    } catch (MediaFetchException e) {
+      return fetchFailed(e);
     } catch (Exception e) {
       logger.warn("Unable to add mediapackage", e);
       return Response.serverError().status(Status.INTERNAL_SERVER_ERROR).build();
+    } finally {
+      if (mp != null && !ingestStarted) {
+        discardQuietly(mp);
+      }
+    }
+  }
+
+  /**
+   * Discards all elements stored for a rejected media package, logging instead of throwing if that fails.
+   * <p>
+   * The media package still has the identifier it has been created with, which is the one its elements are stored
+   * under: an identifier asked for by the request is only applied when the media package is ingested.
+   *
+   * @param mp
+   *          the media package to discard
+   */
+  private void discardQuietly(MediaPackage mp) {
+    if (mp.getElements().length == 0) {
+      return;
+    }
+    try {
+      ingestService.discardMediaPackage(mp);
+    } catch (Exception e) {
+      logger.warn("Unable to discard elements of rejected media package {}", mp.getIdentifier(), e);
     }
   }
 
@@ -1139,50 +1268,29 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
   }
 
   /**
-   * Try updating the identifier of a mediapackage with the identifier from a episode DublinCore catalog.
+   * Read the identifier an episode DublinCore catalog asks for.
    *
-   * @param mp
-   *          MediaPackage to modify
    * @param is
    *          InputStream containing the episode DublinCore catalog
+   * @return the identifier, or <code>null</code> if the catalog has none
    */
-  private void updateMediaPackageID(MediaPackage mp, InputStream is) throws IOException {
+  private String readMediaPackageID(InputStream is) throws IOException {
     DublinCoreCatalog dc = DublinCores.read(is);
-    EName en = new EName(DublinCore.TERMS_NS_URI, "identifier");
-    String id = dc.getFirst(en);
-    if (id != null) {
-      mp.setIdentifier(new IdImpl(id));
-    }
+    return dc.getFirst(new EName(DublinCore.TERMS_NS_URI, "identifier"));
   }
 
   /**
-   * Try updating the identifier of a mediapackage with the identifier from a episode DublinCore catalog.
+   * Read the identifier an episode DublinCore catalog asks for.
    *
    * @param mp
-   *          MediaPackage to modify
-   * @param uri
-   *          URI to get the episode DublinCore catalog from
+   *          the media package the catalog has been stored for
+   * @param catalog
+   *          the episode DublinCore catalog, which the ingest service has just stored in the working file repository
+   * @return the identifier, or <code>null</code> if the catalog has none
    */
-  private void updateMediaPackageID(MediaPackage mp, URI uri) throws IOException {
-    InputStream in = null;
-    HttpResponse response = null;
-    try {
-      if (uri.toString().startsWith("http")) {
-        HttpGet get = new HttpGet(uri);
-        response = httpClient.execute(get);
-        int httpStatusCode = response.getStatusLine().getStatusCode();
-        if (httpStatusCode != 200) {
-          throw new IOException(uri + " returns http " + httpStatusCode);
-        }
-        in = response.getEntity().getContent();
-      } else {
-        in = uri.toURL().openStream();
-      }
-      updateMediaPackageID(mp, in);
-      in.close();
-    } finally {
-      IOUtils.closeQuietly(in);
-      httpClient.close(response);
+  private String readMediaPackageID(MediaPackage mp, Catalog catalog) throws IOException, NotFoundException {
+    try (InputStream in = workingFileRepository.get(mp.getIdentifier().toString(), catalog.getIdentifier())) {
+      return readMediaPackageID(in);
     }
   }
 
@@ -1275,13 +1383,13 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
       String workflowIdAsString = wiID;
       Long workflowInstanceIdAsLong = null;
       Map<String, String> workflowConfig = new HashMap<>();
-      if (ServletFileUpload.isMultipartContent(request)) {
+      if (JavaxServletDiskFileUpload.isMultipartContent(request)) {
         boolean isDone = false;
-        for (FileItemIterator iter = new ServletFileUpload().getItemIterator(request); iter.hasNext();) {
-          FileItemStream item = iter.next();
+        for (FileItemInputIterator iter = new JavaxServletDiskFileUpload().getItemIterator(request); iter.hasNext();) {
+          FileItemInput item = iter.next();
           if (item.isFormField()) {
             String fieldName = item.getFieldName();
-            String value = Streams.asString(item.openStream(), "UTF-8");
+            String value = IOUtils.toString(item.getInputStream(), StandardCharsets.UTF_8);
             logger.trace("{}: {}", fieldName, value);
             if (WORKFLOW_INSTANCE_ID_PARAM.equals(fieldName)) {
               workflowIdAsString = value;
@@ -1297,7 +1405,7 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
             logger.debug("Processing file item");
             // once the body gets read iter.hasNext must not be invoked or the stream can not be read
             // MH-9579
-            in = item.openStream();
+            in = item.getInputStream();
             isDone = true;
           }
           if (isDone) {
@@ -1341,6 +1449,10 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
       logger.warn("Unable to ingest mediapackage: {}", e.getMessage());
       return Response.serverError().status(Status.BAD_REQUEST).build();
     } catch (Exception e) {
+      final Response refused = refused(e);
+      if (refused != null) {
+        return refused;
+      }
       logger.warn("Unable to ingest mediapackage", e);
       return Response.serverError().status(Status.INTERNAL_SERVER_ERROR).build();
     } finally {
@@ -1418,17 +1530,17 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
     /* Note: We use a MultivaluedMap here to ensure that we can get any arbitrary form parameters. This is required to
      * enable things like holding for trim or distributing to YouTube. */
     final MultivaluedMap<String, String> formData = new MultivaluedHashMap<>();
-    if (ServletFileUpload.isMultipartContent(request)) {
+    if (JavaxServletDiskFileUpload.isMultipartContent(request)) {
       // parse form fields
       try {
-        for (FileItemIterator iter = new ServletFileUpload().getItemIterator(request); iter.hasNext();) {
-          FileItemStream item = iter.next();
+        for (FileItemInputIterator iter = new JavaxServletDiskFileUpload().getItemIterator(request); iter.hasNext();) {
+          FileItemInput item = iter.next();
           if (item.isFormField()) {
-            final String value = Streams.asString(item.openStream(), "UTF-8");
+            final String value = IOUtils.toString(item.getInputStream(), StandardCharsets.UTF_8);
             formData.putSingle(item.getFieldName(), value);
           }
         }
-      } catch (FileUploadException | IOException e) {
+      } catch (IOException e) {
         return Response.status(Response.Status.BAD_REQUEST).build();
       }
     } else {
@@ -1482,6 +1594,10 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
       return Response.ok(XmlWorkflowParser.toXml(workflow)).build();
 
     } catch (Exception e) {
+      final Response refused = refused(e);
+      if (refused != null) {
+        return refused;
+      }
       Throwable cause = e.getCause();
       if (cause instanceof NotFoundException) {
         return badRequest("Could not retrieve all media package elements", e);
@@ -1566,6 +1682,8 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
     try {
       ingestService.schedule(mp, wdID, wfConfig);
       return Response.status(Status.CREATED).build();
+    } catch (IllegalArgumentException e) {
+      return refused(e);
     } catch (IngestException e) {
       return Response.status(Status.BAD_REQUEST).entity(e.getMessage()).build();
     } catch (SchedulerConflictException e) {
@@ -1577,7 +1695,8 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
 
   /**
    * Adds a dublinCore metadata catalog to the MediaPackage and returns the grown mediaPackage. JQuery Ajax functions
-   * doesn't support multipart/form-data encoding.
+   * doesn't support multipart/form-data encoding, so this is what they should use; clients sending
+   * multipart/form-data should use {@link #addDCCatalogAsMultipart(HttpServletRequest)} instead.
    *
    * @param mp
    *          MediaPackage
@@ -1590,7 +1709,7 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
   @Path("addDCCatalog")
   @RestQuery(
       name = "addDCCatalog",
-      description = "Add a dublincore episode catalog to a given media package using an url",
+      description = "Add a dublincore episode catalog to a given media package as application/x-www-form-urlencoded",
       restParameters = {
           @RestParameter(description = "The media package as XML", isRequired = true, name = "mediaPackage",
               type = RestParameter.Type.TEXT),
@@ -1607,12 +1726,70 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
       returnDescription = "")
   public Response addDCCatalog(@FormParam("mediaPackage") String mp, @FormParam("dublinCore") String dc,
           @FormParam("flavor") String flavor) {
+    return addDCCatalogElement(mp, dc, flavor);
+  }
+
+  @POST
+  @Produces(MediaType.TEXT_XML)
+  @Consumes(MediaType.MULTIPART_FORM_DATA)
+  @Path("addDCCatalog")
+  @RestQuery(
+      name = "addDCCatalogAsMultipart",
+      description = "Add a dublincore episode catalog to a given media package as multipart/form-data",
+      restParameters = {
+          @RestParameter(description = "The media package as XML", isRequired = true, name = "mediaPackage",
+              type = RestParameter.Type.TEXT),
+          @RestParameter(description = "DublinCore catalog as XML", isRequired = true, name = "dublinCore",
+              type = RestParameter.Type.TEXT),
+          @RestParameter(defaultValue = "dublincore/episode", description = "DublinCore Flavor", isRequired = false,
+              name = "flavor", type = RestParameter.Type.STRING)
+      },
+      responses = {
+          @RestResponse(description = "Returns augmented media package", responseCode = HttpServletResponse.SC_OK),
+          @RestResponse(description = "Media package not valid", responseCode = HttpServletResponse.SC_BAD_REQUEST),
+          @RestResponse(description = "", responseCode = HttpServletResponse.SC_INTERNAL_SERVER_ERROR)
+      },
+      returnDescription = "")
+  public Response addDCCatalogAsMultipart(@Context HttpServletRequest request) {
+    logger.trace("add DC catalog as multipart-form-data");
+    String mp = null;
+    String dc = null;
+    String flavor = null;
+    try {
+      for (FileItemInputIterator iter = new JavaxServletDiskFileUpload().getItemIterator(request); iter.hasNext();) {
+        FileItemInput item = iter.next();
+        if (!item.isFormField()) {
+          continue;
+        }
+        String value = IOUtils.toString(item.getInputStream(), StandardCharsets.UTF_8);
+        switch (item.getFieldName()) {
+          case "mediaPackage":
+            mp = value;
+            break;
+          case "dublinCore":
+            dc = value;
+            break;
+          case "flavor":
+            flavor = value;
+            break;
+          default:
+            break;
+        }
+      }
+    } catch (IOException e) {
+      return Response.status(Status.BAD_REQUEST).build();
+    }
+    return addDCCatalogElement(mp, dc, flavor);
+  }
+
+  private Response addDCCatalogElement(String mp, String dc, String flavor) {
     logger.trace("add DC catalog: {} with flavor: {} to media package: {}", dc, flavor, mp);
     MediaPackageElementFlavor dcFlavor = MediaPackageElements.EPISODE;
     if (flavor != null) {
       try {
         dcFlavor = MediaPackageElementFlavor.parseFlavor(flavor);
       } catch (IllegalArgumentException e) {
+        logger.warn("Rejected DublinCore catalog: Invalid flavor '{}': {}", flavor, e.getMessage());
         return Response.status(Status.BAD_REQUEST).entity(e.getMessage()).build();
       }
     }
@@ -1621,9 +1798,14 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
     try {
       mediaPackage = MediaPackageBuilderFactory.newInstance().newMediaPackageBuilder().loadFromXml(mp);
     } catch (MediaPackageException e) {
+      logger.warn("Rejected DublinCore catalog (flavor {}): Unable to parse media package: {}",
+          dcFlavor, ExceptionUtils.getMessage(e));
       return Response.serverError().status(Status.BAD_REQUEST).build();
     }
-    if (MediaPackageSupport.sanityCheck(mediaPackage).isPresent()) {
+    Optional<List<String>> mediaPackageProblem = MediaPackageSupport.sanityCheck(mediaPackage);
+    if (mediaPackageProblem.isPresent()) {
+      logger.warn("Rejected DublinCore catalog (flavor {}) for media package {}: Invalid media package: {}",
+          dcFlavor, mediaPackage.getIdentifier(), mediaPackageProblem.get());
       return Response.status(Status.BAD_REQUEST).build();
     }
 
@@ -1631,6 +1813,8 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
     try {
       DublinCoreXmlFormat.read(dc);
     } catch (Exception e) {
+      logger.warn("Rejected DublinCore catalog (flavor {}) for media package {}: {}",
+          dcFlavor, mediaPackage.getIdentifier(), ExceptionUtils.getMessage(e));
       return Response.status(Status.BAD_REQUEST).entity(e.getMessage()).build();
     }
 
@@ -1649,6 +1833,17 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
   }
 
   /**
+   * Content could not be fetched from a URL the client specified. That is a problem of the request, not of Opencast, so
+   * there is no need for a stack trace.
+   */
+  private Response fetchFailed(final MediaFetchException e) {
+    logger.warn(e.getMessage());
+    return Response.status(Status.BAD_REQUEST)
+        .entity(e.getMessage())
+        .build();
+  }
+
+  /**
    * Return a bad request response but log additional details in debug mode.
    *
    * @param message
@@ -1660,8 +1855,31 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
   private Response badRequest(final String message, final Exception e) {
     logger.debug(message, e == null && logger.isDebugEnabled() ? new IngestException(message) : e);
     return Response.status(Status.BAD_REQUEST)
+        .type(MediaType.TEXT_PLAIN_TYPE)
         .entity(message)
         .build();
+  }
+
+  /**
+   * The response to a request the ingest service has refused, as opposed to one it failed to process: the media
+   * package is not acceptable, eg because of where its elements are located, or the user may not modify the event it
+   * is ingested for. Clients can tell these from a failure of the server, which is worth trying again.
+   *
+   * @param e
+   *          the exception thrown by the ingest service
+   * @return 400 BAD REQUEST or 403 FORBIDDEN, or <code>null</code> if the request has not been refused
+   */
+  private Response refused(final Exception e) {
+    // Methods of the ingest service which do not declare the exception hand it on as the cause of this one
+    final Throwable unauthorized = e instanceof IllegalStateException ? e.getCause() : e;
+    if (unauthorized instanceof UnauthorizedException) {
+      logger.debug("Refused ingest", e);
+      return Response.status(Status.FORBIDDEN).entity(unauthorized.getMessage()).build();
+    }
+    if (e instanceof IllegalArgumentException) {
+      return badRequest(e.getMessage(), e);
+    }
+    return null;
   }
 
   @Override
@@ -1708,14 +1926,14 @@ public class IngestRestService extends AbstractJobProducerEndpoint {
   }
 
   /**
-   * Sets the trusted http client
+   * OSGi Declarative Services callback to set the reference to the working file repository.
    *
-   * @param httpClient
-   *          the http client
+   * @param workingFileRepository
+   *          the working file repository
    */
   @Reference
-  public void setHttpClient(TrustedHttpClient httpClient) {
-    this.httpClient = httpClient;
+  public void setWorkingFileRepository(WorkingFileRepository workingFileRepository) {
+    this.workingFileRepository = workingFileRepository;
   }
 
 }

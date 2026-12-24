@@ -18,6 +18,7 @@
  * the License.
  *
  */
+
 package org.opencastproject.assetmanager.api;
 
 import org.opencastproject.assetmanager.api.storage.AssetStore;
@@ -115,7 +116,7 @@ public interface AssetManager {
    * @return Snapshot
    *    returns the latest snapshot for each given mediaPackageId
    */
-  List<Snapshot> getLatestSnapshots(Collection mediaPackageIds);
+  List<Snapshot> getLatestSnapshots(Collection<String> mediaPackageIds);
 
   /**
    * Check if any snapshot with the given media package identifier exists.
@@ -136,6 +137,21 @@ public interface AssetManager {
    * @return If a snapshot exists for the given media package
    */
   boolean snapshotExists(String mediaPackageId, String organization);
+
+  /**
+   * Check whether the current user may perform an action on a media package, eg read or write it. Global admins may
+   * perform any action on any media package. Organization admins and capture agents may perform any action on the
+   * media packages of their own organization. Everyone else needs a media package of their own organization whose
+   * access control list grants them the action.
+   *
+   * @param mediaPackageId
+   *          The media package identifier
+   * @param action
+   *          The action, eg {@code read} or {@code write}
+   * @return If the current user may perform the action. This is never the case for a media package which does not
+   *         exist in the organization of the current user, unless the user is a global admin.
+   */
+  boolean isAuthorized(String mediaPackageId, String action);
 
   /**
    * Returns a list of {@link Snapshot} filtered by mediapackage IDs
@@ -202,7 +218,7 @@ public interface AssetManager {
 
   /**
    * Returns a list of {@link Snapshot} filtered by date and mediapackage.
-   * This stream consists of all versions of a mediapackage archived within the 
+   * This stream consists of all versions of a mediapackage archived within the
    * date range ordered by there Version.
    *
    * @param mpId

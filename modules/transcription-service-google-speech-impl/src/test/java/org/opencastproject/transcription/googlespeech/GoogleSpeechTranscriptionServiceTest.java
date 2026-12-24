@@ -18,8 +18,10 @@
  * the License.
  *
  */
+
 package org.opencastproject.transcription.googlespeech;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.opencastproject.db.DBTestEnv.getDbSessionFactory;
 import static org.opencastproject.db.DBTestEnv.newEntityManagerFactory;
 
@@ -55,21 +57,23 @@ import org.opencastproject.workflow.api.WorkflowInstance;
 import org.opencastproject.workflow.api.WorkflowService;
 import org.opencastproject.workspace.api.Workspace;
 
-import org.apache.http.HttpEntity;
-import org.apache.http.HttpStatus;
-import org.apache.http.StatusLine;
-import org.apache.http.client.methods.CloseableHttpResponse;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.client.methods.HttpPost;
-import org.apache.http.impl.client.CloseableHttpClient;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.classic.methods.HttpPost;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.core5.http.ClassicHttpResponse;
+import org.apache.hc.core5.http.HttpEntity;
+import org.apache.hc.core5.http.HttpStatus;
+import org.apache.hc.core5.http.io.HttpClientResponseHandler;
 import org.easymock.Capture;
 import org.easymock.EasyMock;
-import org.json.simple.JSONObject;
-import org.json.simple.parser.JSONParser;
-import org.junit.After;
-import org.junit.Assert;
-import org.junit.Before;
-import org.junit.Test;
+import org.easymock.IAnswer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.osgi.framework.BundleContext;
 import org.osgi.service.component.ComponentContext;
 
@@ -107,7 +111,6 @@ public class GoogleSpeechTranscriptionServiceTest {
 
   private CloseableHttpClient httpClient;
   private MediaPackage mediaPackage;
-  private final JSONParser jsonParser = new JSONParser();
   private File audioFile;
 
   private GoogleSpeechTranscriptionService service;
@@ -120,7 +123,7 @@ public class GoogleSpeechTranscriptionServiceTest {
   private Dictionary<String, Object> props = new Hashtable<String, Object>();
   private ComponentContext cc;
 
-  @Before
+  @BeforeEach
   public void setUp() throws Exception {
     MediaPackageBuilder builder = MediaPackageBuilderFactory.newInstance().newMediaPackageBuilder();
 
@@ -220,7 +223,7 @@ public class GoogleSpeechTranscriptionServiceTest {
     service.setSmtpService(smtpService);
   }
 
-  @After
+  @AfterEach
   public void tearDown() throws Exception {
   }
 
@@ -237,43 +240,43 @@ public class GoogleSpeechTranscriptionServiceTest {
     HttpEntity httpEntity = EasyMock.createNiceMock(HttpEntity.class);
     EasyMock.expect(httpEntity.getContent()).andReturn(stream);
 
-    CloseableHttpResponse response = EasyMock.createNiceMock(CloseableHttpResponse.class);
-    StatusLine status1 = EasyMock.createNiceMock(StatusLine.class);
-    EasyMock.expect(response.getStatusLine()).andReturn(status1).anyTimes();
+    ClassicHttpResponse response = EasyMock.createNiceMock(ClassicHttpResponse.class);
     EasyMock.expect(response.getEntity()).andReturn(httpEntity).anyTimes();
-    EasyMock.expect(status1.getStatusCode()).andReturn(HttpStatus.SC_OK).anyTimes();
-    EasyMock.replay(httpEntity, response, status1);
+    EasyMock.expect(response.getCode()).andReturn(HttpStatus.SC_OK).anyTimes();
+    EasyMock.replay(httpEntity, response);
 
     Capture<HttpPost> capturedPost = Capture.newInstance();
-    EasyMock.expect(httpClient.execute(EasyMock.capture(capturedPost))).andReturn(response).anyTimes();
+    EasyMock.expect(httpClient.execute(EasyMock.capture(capturedPost), anyHandler()))
+        .andAnswer(handle(response)).anyTimes();
     EasyMock.replay(httpClient);
 
     service.createRecognitionsJob(MP_ID, mediaPackage.getTrack("audioTrack1"), LANGUAGE_CODE);
-    Assert.assertEquals("https://speech.googleapis.com/v1/speech:longrunningrecognize",
-            capturedPost.getValue().getURI().toString());
+    Assertions.assertEquals("https://speech.googleapis.com/v1/speech:longrunningrecognize",
+            capturedPost.getValue().getUri().toString());
 
     TranscriptionJobControl j = database.findByJob(JOB_ID);
-    Assert.assertNotNull(j);
-    Assert.assertEquals(MP_ID, j.getMediaPackageId());
-    Assert.assertEquals(TRACK_ID, j.getTrackId());
-    Assert.assertEquals(TranscriptionJobControl.Status.InProgress.name(), j.getStatus());
+    Assertions.assertNotNull(j);
+    Assertions.assertEquals(MP_ID, j.getMediaPackageId());
+    Assertions.assertEquals(TRACK_ID, j.getTrackId());
+    Assertions.assertEquals(TranscriptionJobControl.Status.InProgress.name(), j.getStatus());
   }
 
-  @Test(expected = TranscriptionServiceException.class)
+  @Test
   public void testCreateRecognitionsJobErrors() throws Exception {
-    EasyMock.expect(workspace.get(EasyMock.anyObject(URI.class))).andReturn(audioFile);
-    EasyMock.replay(workspace);
+    assertThrows(TranscriptionServiceException.class, () -> {
+      EasyMock.expect(workspace.get(EasyMock.anyObject(URI.class))).andReturn(audioFile);
+      EasyMock.replay(workspace);
 
-    CloseableHttpResponse response = EasyMock.createNiceMock(CloseableHttpResponse.class);
-    StatusLine status = EasyMock.createNiceMock(StatusLine.class);
-    EasyMock.expect(response.getStatusLine()).andReturn(status).anyTimes();
-    EasyMock.replay(response, status);
+      ClassicHttpResponse response = EasyMock.createNiceMock(ClassicHttpResponse.class);
+      EasyMock.replay(response);
 
-    Capture<HttpPost> capturedPost = Capture.newInstance();
-    EasyMock.expect(httpClient.execute(EasyMock.capture(capturedPost))).andReturn(response).anyTimes();
-    EasyMock.replay(httpClient);
+      Capture<HttpPost> capturedPost = Capture.newInstance();
+      EasyMock.expect(httpClient.execute(EasyMock.capture(capturedPost), anyHandler()))
+          .andAnswer(handle(response)).anyTimes();
+      EasyMock.replay(httpClient);
 
-    service.createRecognitionsJob(MP_ID, mediaPackage.getTrack("audioTrack1"), LANGUAGE_CODE);
+      service.createRecognitionsJob(MP_ID, mediaPackage.getTrack("audioTrack1"), LANGUAGE_CODE);
+    });
   }
 
   @Test
@@ -282,7 +285,7 @@ public class GoogleSpeechTranscriptionServiceTest {
         = GoogleSpeechTranscriptionServiceTest.class.getResourceAsStream("/" + PULLED_TRANSCRIPTION_FILE);
     database.storeJobControl(MP_ID, TRACK_ID, JOB_ID,
         TranscriptionJobControl.Status.InProgress.name(), TRACK_DURATION, DATE_EXPECTED, PROVIDER);
-    JSONObject obj = (JSONObject) jsonParser.parse(new InputStreamReader(stream));
+    JsonObject obj = JsonParser.parseReader(new InputStreamReader(stream)).getAsJsonObject();
 
     Capture<String> capturedCollection = Capture.newInstance();
     Capture<String> capturedFileName = Capture.newInstance();
@@ -295,13 +298,13 @@ public class GoogleSpeechTranscriptionServiceTest {
     long after = System.currentTimeMillis();
     // Check if status and date in db was updated
     TranscriptionJobControl job = database.findByJob(JOB_ID);
-    Assert.assertNotNull(job);
-    Assert.assertEquals(TranscriptionJobControl.Status.TranscriptionComplete.name(), job.getStatus());
-    Assert.assertNotNull(job.getDateCompleted());
-    Assert.assertTrue(before <= job.getDateCompleted().getTime() && job.getDateCompleted().getTime() <= after);
+    Assertions.assertNotNull(job);
+    Assertions.assertEquals(TranscriptionJobControl.Status.TranscriptionComplete.name(), job.getStatus());
+    Assertions.assertNotNull(job.getDateCompleted());
+    Assertions.assertTrue(before <= job.getDateCompleted().getTime() && job.getDateCompleted().getTime() <= after);
     // Check if results were saved into a collection
-    Assert.assertEquals(GoogleSpeechTranscriptionService.TRANSCRIPT_COLLECTION, capturedCollection.getValue());
-    Assert.assertEquals(JOB_ID + ".json", capturedFileName.getValue());
+    Assertions.assertEquals(GoogleSpeechTranscriptionService.TRANSCRIPT_COLLECTION, capturedCollection.getValue());
+    Assertions.assertEquals(JOB_ID + ".json", capturedFileName.getValue());
   }
 
   @Test
@@ -310,14 +313,14 @@ public class GoogleSpeechTranscriptionServiceTest {
         = GoogleSpeechTranscriptionServiceTest.class.getResourceAsStream("/" + PULLED_TRANSCRIPTION_FILE);
     database.storeJobControl(MP_ID, TRACK_ID, JOB_ID,
         TranscriptionJobControl.Status.InProgress.name(), TRACK_DURATION, DATE_EXPECTED, PROVIDER);
-    JSONObject obj = (JSONObject) jsonParser.parse(new InputStreamReader(stream));
+    JsonObject obj = JsonParser.parseReader(new InputStreamReader(stream)).getAsJsonObject();
 
     service.transcriptionError(MP_ID, obj);
     // Check if status and date in db was updated
     TranscriptionJobControl job = database.findByJob(JOB_ID);
-    Assert.assertNotNull(job);
-    Assert.assertEquals(TranscriptionJobControl.Status.Error.name(), job.getStatus());
-    Assert.assertNull(job.getDateCompleted());
+    Assertions.assertNotNull(job);
+    Assertions.assertEquals(TranscriptionJobControl.Status.Error.name(), job.getStatus());
+    Assertions.assertNull(job.getDateCompleted());
 
   }
 
@@ -337,69 +340,67 @@ public class GoogleSpeechTranscriptionServiceTest {
     HttpEntity httpEntity = EasyMock.createNiceMock(HttpEntity.class);
     EasyMock.expect(httpEntity.getContent()).andReturn(stream);
 
-    CloseableHttpResponse response = EasyMock.createNiceMock(CloseableHttpResponse.class);
-    StatusLine status = EasyMock.createNiceMock(StatusLine.class);
-    EasyMock.expect(response.getStatusLine()).andReturn(status).anyTimes();
+    ClassicHttpResponse response = EasyMock.createNiceMock(ClassicHttpResponse.class);
     EasyMock.expect(response.getEntity()).andReturn(httpEntity).anyTimes();
-    EasyMock.expect(status.getStatusCode()).andReturn(HttpStatus.SC_OK).anyTimes();
-    EasyMock.replay(httpEntity, response, status);
+    EasyMock.expect(response.getCode()).andReturn(HttpStatus.SC_OK).anyTimes();
+    EasyMock.replay(httpEntity, response);
 
     Capture<HttpGet> capturedGet = Capture.newInstance();
-    EasyMock.expect(httpClient.execute(EasyMock.capture(capturedGet))).andReturn(response).anyTimes();
+    EasyMock.expect(httpClient.execute(EasyMock.capture(capturedGet), anyHandler()))
+        .andAnswer(handle(response)).anyTimes();
     EasyMock.replay(httpClient);
 
     long before = System.currentTimeMillis();
     service.getAndSaveJobResults(JOB_ID);
     long after = System.currentTimeMillis();
     // Check if correct url was invoked
-    Assert.assertEquals(RESULT_URL + JOB_ID,
-            capturedGet.getValue().getURI().toString());
+    Assertions.assertEquals(RESULT_URL + JOB_ID,
+            capturedGet.getValue().getUri().toString());
     // Check if status and date in db was updated
     TranscriptionJobControl job = database.findByJob(JOB_ID);
-    Assert.assertNotNull(job);
-    Assert.assertEquals(TranscriptionJobControl.Status.TranscriptionComplete.name(), job.getStatus());
-    Assert.assertNotNull(job.getDateCompleted());
-    Assert.assertTrue(before <= job.getDateCompleted().getTime() && job.getDateCompleted().getTime() <= after);
+    Assertions.assertNotNull(job);
+    Assertions.assertEquals(TranscriptionJobControl.Status.TranscriptionComplete.name(), job.getStatus());
+    Assertions.assertNotNull(job.getDateCompleted());
+    Assertions.assertTrue(before <= job.getDateCompleted().getTime() && job.getDateCompleted().getTime() <= after);
     // Check if results were saved into a collection
-    Assert.assertEquals(GoogleSpeechTranscriptionService.TRANSCRIPT_COLLECTION, capturedCollection.getValue());
-    Assert.assertEquals(JOB_ID + ".json", capturedFileName.getValue());
+    Assertions.assertEquals(GoogleSpeechTranscriptionService.TRANSCRIPT_COLLECTION, capturedCollection.getValue());
+    Assertions.assertEquals(JOB_ID + ".json", capturedFileName.getValue());
   }
 
   @Test
   public void testRefreshAccessTokenURL() throws Exception {
-    CloseableHttpResponse response = EasyMock.createNiceMock(CloseableHttpResponse.class);
-    StatusLine status = EasyMock.createNiceMock(StatusLine.class);
-    EasyMock.expect(response.getStatusLine()).andReturn(status).anyTimes();
-    EasyMock.expect(status.getStatusCode()).andReturn(HttpStatus.SC_NOT_FOUND).anyTimes();
-    EasyMock.replay(response, status);
+    ClassicHttpResponse response = EasyMock.createNiceMock(ClassicHttpResponse.class);
+    EasyMock.expect(response.getCode()).andReturn(HttpStatus.SC_NOT_FOUND).anyTimes();
+    EasyMock.replay(response);
 
     Capture<HttpPost> capturedPost = Capture.newInstance();
-    EasyMock.expect(httpClient.execute(EasyMock.capture(capturedPost))).andReturn(response).anyTimes();
+    EasyMock.expect(httpClient.execute(EasyMock.capture(capturedPost), anyHandler()))
+        .andAnswer(handle(response)).anyTimes();
     EasyMock.replay(httpClient);
 
-    String token = service.refreshAccessToken(CLIENT_ID, CLIENT_SECRET, CLIENT_TOKEN);
-    Assert.assertEquals("client_id=" + CLIENT_ID + "&client_secret=" + CLIENT_SECRET
+    TranscriptionServiceException e = assertThrows(TranscriptionServiceException.class,
+        () -> service.refreshAccessToken(CLIENT_ID, CLIENT_SECRET, CLIENT_TOKEN));
+    Assertions.assertEquals(HttpStatus.SC_NOT_FOUND, e.getCode());
+    Assertions.assertEquals("client_id=" + CLIENT_ID + "&client_secret=" + CLIENT_SECRET
             + "&refresh_token=" + CLIENT_TOKEN + "&grant_type=refresh_token",
-            capturedPost.getValue().getURI().getQuery());
-    Assert.assertEquals("-1", token);
+            capturedPost.getValue().getUri().getQuery());
   }
 
   @Test
   public void testGetAndSaveJobResultsError503() throws Exception {
-    CloseableHttpResponse response = EasyMock.createNiceMock(CloseableHttpResponse.class);
-    StatusLine status = EasyMock.createNiceMock(StatusLine.class);
-    EasyMock.expect(response.getStatusLine()).andReturn(status).anyTimes();
-    EasyMock.expect(status.getStatusCode()).andReturn(HttpStatus.SC_SERVICE_UNAVAILABLE).anyTimes();
-    EasyMock.replay(response, status);
+    ClassicHttpResponse response = EasyMock.createNiceMock(ClassicHttpResponse.class);
+    EasyMock.expect(response.getCode()).andReturn(HttpStatus.SC_SERVICE_UNAVAILABLE).anyTimes();
+    EasyMock.replay(response);
 
     Capture<HttpGet> capturedGet = Capture.newInstance();
-    EasyMock.expect(httpClient.execute(EasyMock.capture(capturedGet))).andReturn(response).anyTimes();
+    EasyMock.expect(httpClient.execute(EasyMock.capture(capturedGet), anyHandler()))
+        .andAnswer(handle(response)).anyTimes();
     EasyMock.replay(httpClient);
 
     try {
       service.getAndSaveJobResults(JOB_ID);
     } catch (TranscriptionServiceException e) {
-      Assert.assertEquals(503, e.getCode());
+      Assertions.assertEquals(503, e.getCode());
     }
   }
 
@@ -422,9 +423,9 @@ public class GoogleSpeechTranscriptionServiceTest {
     EasyMock.replay(workspace);
 
     MediaPackageElement mpe = service.getGeneratedTranscription(MP_ID, null, Track.TYPE);
-    Assert.assertEquals("captions", mpe.getFlavor().getType());
-    Assert.assertEquals("google-speech-json", mpe.getFlavor().getSubtype());
-    Assert.assertEquals(uri.toString(), mpe.getURI().toString());
+    Assertions.assertEquals("captions", mpe.getFlavor().getType());
+    Assertions.assertEquals("google-speech-json", mpe.getFlavor().getSubtype());
+    Assertions.assertEquals(uri.toString(), mpe.getURI().toString());
   }
 
   @Test
@@ -450,20 +451,19 @@ public class GoogleSpeechTranscriptionServiceTest {
     HttpEntity httpEntity = EasyMock.createNiceMock(HttpEntity.class);
     EasyMock.expect(httpEntity.getContent()).andReturn(stream);
 
-    CloseableHttpResponse response = EasyMock.createNiceMock(CloseableHttpResponse.class);
-    StatusLine status = EasyMock.createNiceMock(StatusLine.class);
-    EasyMock.expect(response.getStatusLine()).andReturn(status).anyTimes();
+    ClassicHttpResponse response = EasyMock.createNiceMock(ClassicHttpResponse.class);
     EasyMock.expect(response.getEntity()).andReturn(httpEntity).anyTimes();
-    EasyMock.expect(status.getStatusCode()).andReturn(HttpStatus.SC_OK).anyTimes();
-    EasyMock.replay(httpEntity, response, status);
+    EasyMock.expect(response.getCode()).andReturn(HttpStatus.SC_OK).anyTimes();
+    EasyMock.replay(httpEntity, response);
 
-    EasyMock.expect(httpClient.execute(EasyMock.anyObject(HttpGet.class))).andReturn(response).anyTimes();
+    EasyMock.expect(httpClient.execute(EasyMock.anyObject(HttpGet.class), anyHandler()))
+        .andAnswer(handle(response)).anyTimes();
     EasyMock.replay(httpClient);
 
     MediaPackageElement mpe = service.getGeneratedTranscription(MP_ID, JOB_ID, Track.TYPE);
-    Assert.assertEquals("captions", mpe.getFlavor().getType());
-    Assert.assertEquals("google-speech-json", mpe.getFlavor().getSubtype());
-    Assert.assertEquals(uri.toString(), mpe.getURI().toString());
+    Assertions.assertEquals("captions", mpe.getFlavor().getType());
+    Assertions.assertEquals("google-speech-json", mpe.getFlavor().getSubtype());
+    Assertions.assertEquals(uri.toString(), mpe.getURI().toString());
   }
 
   @Test
@@ -483,13 +483,13 @@ public class GoogleSpeechTranscriptionServiceTest {
     dispatcher.run();
 
     // Check if only one mp has a workflow created for it
-    Assert.assertEquals(1, capturedMpIds.getValue().size());
+    Assertions.assertEquals(1, capturedMpIds.getValue().size());
     // And if it was the correct one
-    Assert.assertEquals(MP_ID, capturedMpIds.getValue().iterator().next());
+    Assertions.assertEquals(MP_ID, capturedMpIds.getValue().iterator().next());
     // Check if status in db was updated
     TranscriptionJobControl job = database.findByJob(JOB_ID);
-    Assert.assertNotNull(job);
-    Assert.assertEquals(TranscriptionJobControl.Status.Closed.name(), job.getStatus());
+    Assertions.assertNotNull(job);
+    Assertions.assertEquals(TranscriptionJobControl.Status.Closed.name(), job.getStatus());
   }
 
   @Test
@@ -511,15 +511,13 @@ public class GoogleSpeechTranscriptionServiceTest {
     HttpEntity httpEntity = EasyMock.createNiceMock(HttpEntity.class);
     EasyMock.expect(httpEntity.getContent()).andReturn(stream);
 
-    CloseableHttpResponse response = EasyMock.createNiceMock(CloseableHttpResponse.class);
-    StatusLine status = EasyMock.createNiceMock(StatusLine.class);
-    EasyMock.expect(response.getStatusLine()).andReturn(status).anyTimes();
+    ClassicHttpResponse response = EasyMock.createNiceMock(ClassicHttpResponse.class);
     EasyMock.expect(response.getEntity()).andReturn(httpEntity).anyTimes();
-    EasyMock.expect(status.getStatusCode()).andReturn(HttpStatus.SC_OK).anyTimes();
-    EasyMock.replay(httpEntity, response, status);
+    EasyMock.expect(response.getCode()).andReturn(HttpStatus.SC_OK).anyTimes();
+    EasyMock.replay(httpEntity, response);
 
     Capture<HttpGet> capturedGet = Capture.newInstance();
-    EasyMock.expect(httpClient.execute(EasyMock.capture(capturedGet))).andReturn(response);
+    EasyMock.expect(httpClient.execute(EasyMock.capture(capturedGet), anyHandler())).andAnswer(handle(response));
     EasyMock.replay(httpClient);
 
     Capture<Set<String>> capturedMpIds
@@ -529,16 +527,16 @@ public class GoogleSpeechTranscriptionServiceTest {
     dispatcher.run();
 
     // Check if it called the external service to get the results
-    Assert.assertEquals(RESULT_URL + JOB_ID,
-            capturedGet.getValue().getURI().toString());
+    Assertions.assertEquals(RESULT_URL + JOB_ID,
+            capturedGet.getValue().getUri().toString());
     // Check if only one mp has a workflow created for it
-    Assert.assertEquals(1, capturedMpIds.getValue().size());
+    Assertions.assertEquals(1, capturedMpIds.getValue().size());
     // And if it was the correct one
-    Assert.assertEquals(MP_ID, capturedMpIds.getValue().iterator().next());
+    Assertions.assertEquals(MP_ID, capturedMpIds.getValue().iterator().next());
     // Check if status in db was updated
     TranscriptionJobControl job = database.findByJob(JOB_ID);
-    Assert.assertNotNull(job);
-    Assert.assertEquals(TranscriptionJobControl.Status.Closed.name(), job.getStatus());
+    Assertions.assertNotNull(job);
+    Assertions.assertEquals(TranscriptionJobControl.Status.Closed.name(), job.getStatus());
   }
 
   private Capture<Set<String>> mockAssetManagerAndWorkflow(String wfDefId, boolean wfStarted)
@@ -565,6 +563,19 @@ public class GoogleSpeechTranscriptionServiceTest {
     EasyMock.replay(wfService, wfs);
 
     return capturedMpIds;
+  }
+
+  /** Matches any response handler passed to a mocked {@code execute} call. */
+  private static HttpClientResponseHandler<Object> anyHandler() {
+    return EasyMock.anyObject();
+  }
+
+  /** Answers a mocked {@code execute} call by passing the given response to the response handler. */
+  private static IAnswer<Object> handle(ClassicHttpResponse response) {
+    return () -> {
+      Object[] args = EasyMock.getCurrentArguments();
+      return ((HttpClientResponseHandler<?>) args[args.length - 1]).handleResponse(response);
+    };
   }
 
 }

@@ -18,6 +18,7 @@
  * the License.
  *
  */
+
 package org.opencastproject.transcription.amberscript;
 
 import org.opencastproject.assetmanager.api.AssetManager;
@@ -53,6 +54,8 @@ import org.opencastproject.transcription.persistence.TranscriptionDatabase;
 import org.opencastproject.transcription.persistence.TranscriptionDatabaseException;
 import org.opencastproject.transcription.persistence.TranscriptionJobControl;
 import org.opencastproject.transcription.persistence.TranscriptionProviderControl;
+import org.opencastproject.util.GsonUtil;
+import org.opencastproject.util.HttpUtil;
 import org.opencastproject.util.NotFoundException;
 import org.opencastproject.util.OsgiUtil;
 import org.opencastproject.workflow.api.ConfiguredWorkflow;
@@ -62,23 +65,21 @@ import org.opencastproject.workflow.api.WorkflowService;
 import org.opencastproject.workingfilerepository.api.WorkingFileRepository;
 import org.opencastproject.workspace.api.Workspace;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+
 import org.apache.commons.lang3.StringUtils;
-import org.apache.http.HttpEntity;
-import org.apache.http.HttpStatus;
-import org.apache.http.client.config.RequestConfig;
-import org.apache.http.client.methods.CloseableHttpResponse;
-import org.apache.http.client.methods.HttpGet;
-import org.apache.http.client.methods.HttpPost;
-import org.apache.http.entity.ContentType;
-import org.apache.http.entity.mime.HttpMultipartMode;
-import org.apache.http.entity.mime.MultipartEntityBuilder;
-import org.apache.http.entity.mime.content.FileBody;
-import org.apache.http.impl.client.CloseableHttpClient;
-import org.apache.http.impl.client.HttpClientBuilder;
-import org.apache.http.util.EntityUtils;
-import org.json.simple.JSONObject;
-import org.json.simple.parser.JSONParser;
-import org.json.simple.parser.ParseException;
+import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.classic.methods.HttpPost;
+import org.apache.hc.client5.http.entity.mime.FileBody;
+import org.apache.hc.client5.http.entity.mime.HttpMultipartMode;
+import org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.core5.http.ClassicHttpRequest;
+import org.apache.hc.core5.http.ContentType;
+import org.apache.hc.core5.http.HttpEntity;
+import org.apache.hc.core5.http.HttpStatus;
+import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.osgi.service.component.ComponentContext;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
@@ -549,11 +550,11 @@ public class AmberscriptTranscriptionService extends AbstractJobProducer impleme
 
   @Override
   public void transcriptionError(String mpId, Object obj) throws TranscriptionServiceException {
-    JSONObject jsonObj = null;
+    JsonObject jsonObj = null;
     String jobId = null;
     try {
-      jsonObj = (JSONObject) obj;
-      jobId = (String) jsonObj.get("name");
+      jsonObj = (JsonObject) obj;
+      jobId = GsonUtil.getStringOrNull(jsonObj, "name");
       // Update state in database
       database.updateJobControl(jobId, TranscriptionJobControl.Status.Error.name());
       TranscriptionJobControl jobControl = database.findByJob(jobId);
@@ -628,14 +629,18 @@ public class AmberscriptTranscriptionService extends AbstractJobProducer impleme
     return result;
   }
 
+  /** Status code and body of a completely consumed HTTP response. */
+  private record HttpResult(int code, String body) { }
+
+  private static HttpResult execute(CloseableHttpClient httpClient, ClassicHttpRequest request) throws IOException {
+    return httpClient.execute(request, response -> new HttpResult(
+        response.getCode(),
+        response.getEntity() == null ? "" : EntityUtils.toString(response.getEntity())));
+  }
+
   void createRecognitionsJob(String mpId, Track track, String languageCode, String jobType, String numberOfSpeakers,
           String transcriptionType, String glossary, String transcriptionStyle, String targetLanguage)
           throws TranscriptionServiceException {
-    // Timeout 3 hours (needs to include the time for the remote service to
-    // fetch the media URL before sending final response)
-    CloseableHttpClient httpClient = makeHttpClient(3 * 3600 * 1000);
-    CloseableHttpResponse response = null;
-
     String submitUrl = BASE_URL + "/jobs/upload-media"
             + "?apiKey=" + clientKey
             + "&language=" + languageCode
@@ -650,40 +655,38 @@ public class AmberscriptTranscriptionService extends AbstractJobProducer impleme
       submitUrl += "&targetLanguage=" + targetLanguage;
     }
 
-    try {
+    // Timeout 3 hours (needs to include the time for the remote service to
+    // fetch the media URL before sending final response)
+    try (CloseableHttpClient httpClient = makeHttpClient(3 * 3600 * 1000)) {
       FileBody fileBody = new FileBody(workspace.get(track.getURI()), ContentType.DEFAULT_BINARY);
       MultipartEntityBuilder builder = MultipartEntityBuilder.create();
-      builder.setMode(HttpMultipartMode.BROWSER_COMPATIBLE);
+      builder.setMode(HttpMultipartMode.LEGACY);
       builder.addPart("file", fileBody);
       HttpEntity multipartEntity = builder.build();
 
       HttpPost httpPost = new HttpPost(submitUrl);
       httpPost.setEntity(multipartEntity);
 
-      response = httpClient.execute(httpPost);
-      int code = response.getStatusLine().getStatusCode();
-      HttpEntity entity = response.getEntity();
-
-      String jsonString = EntityUtils.toString(response.getEntity());
-      JSONParser jsonParser = new JSONParser();
-      JSONObject jsonObject = (JSONObject) jsonParser.parse(jsonString);
+      HttpResult response = execute(httpClient, httpPost);
+      String jsonString = response.body();
+      JsonObject jsonObject = GsonUtil.gson().fromJson(jsonString, JsonObject.class);
 
       logger.debug("Submitting new transcription job: {}" + System.lineSeparator()
               + "Response: {}", removePrivateInfo(submitUrl), jsonString);
 
-      JSONObject result = (JSONObject) jsonObject.get("jobStatus");
-      String jobId = (String) result.get("jobId");
+      JsonObject result = jsonObject.getAsJsonObject("jobStatus");
+      String jobId = GsonUtil.getStringOrNull(result, "jobId");
 
+      int code = response.code();
       switch (code) {
         case HttpStatus.SC_OK: // 200
           logger.info("mp {} has been submitted to AmberScript service with jobId {}.", mpId, jobId);
           database.storeJobControl(mpId, track.getIdentifier(), jobId, TranscriptionJobControl.Status.InProgress.name(),
                   track.getDuration() == null ? 0 : track.getDuration().longValue(), new Date(), PROVIDER);
-          EntityUtils.consume(entity);
           return;
         default:
-          String error = (String) result.get("error");
-          String message = (String) result.get("message");
+          String error = GsonUtil.getStringOrNull(result, "error");
+          String message = GsonUtil.getStringOrNull(result, "message");
           String msg = String.format("Unable to submit job: API returned %s - %s: %s", code, error, message);
           logger.warn(msg);
           throw new TranscriptionServiceException(msg);
@@ -691,14 +694,6 @@ public class AmberscriptTranscriptionService extends AbstractJobProducer impleme
     } catch (Exception e) {
       logger.warn("Exception when calling the captions endpoint", e);
       throw new TranscriptionServiceException("Exception when calling the captions endpoint", e);
-    } finally {
-      try {
-        httpClient.close();
-        if (response != null) {
-          response.close();
-        }
-      } catch (IOException e) {
-      }
     }
   }
 
@@ -706,36 +701,29 @@ public class AmberscriptTranscriptionService extends AbstractJobProducer impleme
 
     String mpId = "unknown";
 
-    CloseableHttpClient httpClient = makeHttpClient();
-    CloseableHttpResponse response = null;
-
     String checkUrl = BASE_URL + "/jobs/status?jobId=" + jobId + "&apiKey=" + clientKey;
 
-    try {
+    try (CloseableHttpClient httpClient = makeHttpClient()) {
       HttpGet httpGet = new HttpGet(checkUrl);
-      response = httpClient.execute(httpGet);
-      int code = response.getStatusLine().getStatusCode();
-
-      HttpEntity entity = response.getEntity();
-      String jsonString = EntityUtils.toString(entity);
-      EntityUtils.consume(entity);
+      HttpResult response = execute(httpClient, httpGet);
+      int code = response.code();
+      String jsonString = response.body();
 
       logger.debug("AmberScript API call was '{}'." + System.lineSeparator() + "Response: {}",
               removePrivateInfo(checkUrl), jsonString);
 
-      JSONParser jsonParser = new JSONParser();
-      JSONObject jsonObject = (JSONObject) jsonParser.parse(jsonString);
+      JsonObject jsonObject = GsonUtil.gson().fromJson(jsonString, JsonObject.class);
 
       switch (code) {
         case HttpStatus.SC_OK:
-          JSONObject result = (JSONObject) jsonObject.get("jobStatus");
-          String status = (String) result.get("status");
+          JsonObject result = jsonObject.getAsJsonObject("jobStatus");
+          String status = GsonUtil.getStringOrNull(result, "status");
           switch (status) {
             case STATUS_OPEN:
               logger.debug("Captions job '{}' has not finished yet.", jobId);
               return false;
             case STATUS_ERROR:
-              var errorMsg = (String) result.get("errorMsg");
+              var errorMsg = GsonUtil.getStringOrNull(result, "errorMsg");
               throw new TranscriptionServiceException(
                       String.format("Captions job '%s' failed: %s", jobId, errorMsg),
                       code,
@@ -749,75 +737,51 @@ public class AmberscriptTranscriptionService extends AbstractJobProducer impleme
               transcriptionDone(mpId, jobId);
               return true;
             default:
-              return false; // only here to obey checkstyle
+              break;
           }
+          // Unknown status: treat as not yet finished
+          return false;
         default:
-          String error = (String) jsonObject.get("error");
-          String errorMessage = (String) jsonObject.get("errorMessage");
+          String error = GsonUtil.getStringOrNull(jsonObject, "error");
+          String errorMessage = GsonUtil.getStringOrNull(jsonObject, "errorMessage");
           logger.warn("Error while checking status: {}."
                   + System.lineSeparator() + "{}: {}", code, error, errorMessage);
           throw new TranscriptionServiceException(
                   String.format("Captions job '%s' failed: Return Code %d", jobId, code), code);
       }
-    } catch (TranscriptionDatabaseException | IOException | ParseException e) {
+    } catch (TranscriptionDatabaseException | IOException | JsonParseException e) {
       logger.warn("Error while checking status: {}", e.toString());
-    } finally {
-      try {
-        httpClient.close();
-        if (response != null) {
-          response.close();
-        }
-      } catch (IOException e) {
-      }
     }
     return false;
   }
 
   private boolean getAndSaveJobResult(String jobId) throws TranscriptionServiceException, IOException {
 
-    CloseableHttpClient httpClient = makeHttpClient();
-    CloseableHttpResponse response = null;
-
     String transcriptUrl = BASE_URL + "/jobs/export?format=srt&jobId=" + jobId + "&apiKey=" + clientKey;
 
-    boolean done = false;
-
-    try {
+    try (CloseableHttpClient httpClient = makeHttpClient()) {
       HttpGet httpGet = new HttpGet(transcriptUrl);
 
-      response = httpClient.execute(httpGet);
-      int code = response.getStatusLine().getStatusCode();
+      int code = httpClient.execute(httpGet, response -> {
+        if (response.getCode() == HttpStatus.SC_OK) {
+          // Save the result subrip (srt) file into a collection
+          workspace.putInCollection(TRANSCRIPT_COLLECTION, jobId + ".srt", response.getEntity().getContent());
+        }
+        return response.getCode();
+      });
 
       logger.debug("AmberScript API {} http response {}", removePrivateInfo(transcriptUrl), code);
 
-      switch (code) {
-        case HttpStatus.SC_OK: // 200
-          HttpEntity entity = response.getEntity();
-          logger.info("Retrieved details for transcription with jobid: '{}'", jobId);
-
-          // Save the result subrip (srt) file into a collection
-          workspace.putInCollection(TRANSCRIPT_COLLECTION, jobId + ".srt", entity.getContent());
-          done = true;
-          break;
-
-        default:
-          logger.warn("Error retrieving details for transcription with jobid: '{}', return status: {}.", jobId, code);
-          break;
+      if (code == HttpStatus.SC_OK) {
+        logger.info("Retrieved details for transcription with jobid: '{}'", jobId);
+        return true;
       }
+      logger.warn("Error retrieving details for transcription with jobid: '{}', return status: {}.", jobId, code);
+      return false;
     } catch (Exception e) {
       throw new TranscriptionServiceException(String.format(
               "Exception when calling the transcription service for jobid: %s", jobId), e);
-    } finally {
-      try {
-        httpClient.close();
-        if (response != null) {
-          response.close();
-        }
-      } catch (IOException e) {
-      }
     }
-
-    return done;
   }
 
   @Override
@@ -895,16 +859,9 @@ public class AmberscriptTranscriptionService extends AbstractJobProducer impleme
    * @param socketTimeout http socket timeout value in milliseconds
    */
   protected CloseableHttpClient makeHttpClient(int socketTimeout) {
-    RequestConfig reqConfig = RequestConfig.custom()
-        .setConnectTimeout(AmberscriptTranscriptionService.CONNECTION_TIMEOUT)
-        .setSocketTimeout(socketTimeout)
-        .setConnectionRequestTimeout(AmberscriptTranscriptionService.CONNECTION_TIMEOUT)
-        .build();
-    CloseableHttpClient httpClient = HttpClientBuilder.create()
+    return HttpUtil.clientBuilder(AmberscriptTranscriptionService.CONNECTION_TIMEOUT, socketTimeout)
         .useSystemProperties()
-        .setDefaultRequestConfig(reqConfig)
         .build();
-    return httpClient;
   }
 
   // Called when a transcription job has been submitted

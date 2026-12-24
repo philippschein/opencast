@@ -14,9 +14,9 @@ during the release cycle. The core of these expectations are:
 - The release should not have any critical technical, usability or security issues
 
 This means that release managers may need to force decisions around the release, help negotiate the acceptance or
-rejection of contributions and provide regular updates about the release on list and during the technical and adopter
-meetings. It is important to note that, while release managers drive the release process, the committer body is in
-charge of both the work and the decision making, meaning that votes and successful proposals from this body take
+rejection of contributions and provide regular updates about the release in GitHub Discussions and during the dev and
+adopter meetings. It is important to note that, while release managers drive the release process, the committer body is
+in charge of both the work and the decision making, meaning that votes and successful proposals from this body take
 precedence over release manager decisions.
 
 Recommended practices for release managers
@@ -66,16 +66,20 @@ not need to parse out which notes are for their new branch, and which belong to 
 In general, everyone assumes someone else is testing the upgrade guides and scripts.  That means it's your job to take
 a quick peek every one in a while and make sure that they work.  Things to think about:
 
-- Do we need Elasticsearch index rebuilds?
+- Do we need OpenSearch index rebuilds?
 - Is there any database migration necessary?
 - Are there any leftover steps in the upgrade docs from previous Opencast versions?
 - Is the table of content in the guide correct?
 
 ### The  Release Schedule
 
-Releases should happen twice a year, usually within a time span of 6 months between the cut of the previous release
-branch and the final release. The release managers should create a release schedule as soon as possible, announce it on
-list and publish it on the release notes page.
+Major releases happen in the middle of May and in the middle of November, with the release branch cut about one month
+before the release (see the [development process](development-process.md#release-schedule)). The release managers should
+create a release schedule as soon as possible, announce it in GitHub Discussions and publish it on the release notes
+page.
+
+With the release of a new major version, the support for the oldest supported major version ends and its release branch
+reaches its end of life.
 
 ### Release Branch
 
@@ -113,6 +117,7 @@ Example on how to create the Opencast {{ opencast_major_version() }} release bra
 4. Merge the new release branch forward, then fix the submodule versions back to develop
 
         git checkout develop
+        git submodule foreach git checkout develop
         git merge r/{{ opencast_major_version() }}.x
         sed -i 's#branch = .*#branch = develop#g' .gitmodules
         git add .gitmodules
@@ -257,8 +262,8 @@ to ask.
 ### Moderation of Peer Reviews
 
 Release managers should regularly check open pull requests for possible problems (no reviewers, discussions in need of
-moderation, issues that should be raised to community awareness, …) and bring these up in the technical meeting, on the
-developer list or wherever appropriate.
+moderation, issues that should be raised to community awareness, …) and bring these up in the dev meeting, in GitHub
+Discussions or wherever appropriate.
 
 
 ### Merging Release Branches
@@ -311,25 +316,17 @@ as an example:
 
 1. Switch to and update your local release branch, ensuring your local branch is up to date with the main repo.
 
-2. Add the release notes, and update the changelog. The `create-changelog` [helper script
-   ](https://github.com/opencast/helper-scripts/tree/master/release-management/create-changelog) is a convenient tool
-   for this.  The script can be called a few different ways, please read the documentation and figure our yours.
+2. Add the release notes.
 
         cd docs/guides/admin/docs/
         vim releasenotes.md
-        python3 helper-scripts/release-management/create-changelog.py [args] >> changelog/opencast-{{ opencast_major_version() }}.md
-        [ manual check that the doc looks correct ]
-        git add changelog/opencast-{{ opencast_major_version() }}.md
-
-    - Check that PRs tagged as features are all listed in the release notes, since sometimes committers miss adding the
-    text files.
-
-    - Ensure you check across the admin, editor, and studio repositories, since PRs in those repositories may not get
-    picked up by the script above!
 
     - The release notes for a major release (x.0) should be built from the various text files in the 
    `docs/guides/admin/docs/releasenotes` directory.  the release notes for a minor release (x.y) should be a rough
    summary of the development activity between x.y and x.y-1
+
+    - The release notes should link to the changelog, which does not exist at this step!  The URL will look like
+    https://github.com/opencast/opencast/releases/tag/<tag>, eg: https://github.com/opencast/opencast/releases/tag/21.0
 
 3. Switch to a new branch to create the release (name does not really matter):
 
@@ -366,8 +363,7 @@ as an example:
         git submodule foreach git branch -D tmp-{{ opencast_major_version() }}.0
 
 9. Check the “Create new release” GitHub Actions workflow.
-   It will automatically build and upload the release tarballs and create a new release draft.
-   Once it is finished, review the draft, adjust the description and publish the release.
+   It will automatically build and upload the release tarballs and create new release.
 
    If the workflow fails, investigate what was going wrong and either restart the workflow or create the release
    manually in the GitHub user interface.
@@ -411,7 +407,7 @@ fill this job as co-release managers to help keep up the
 process during vacation, sickness and in case of local
 emergencies.
 
-I am looking forward to your applications on list, please
+I am looking forward to your applications in this discussion, please
 voice your interest until <DATE_ROUGHLY_2_WEEKS_IN_THE_FUTURE>.
 ```
 
@@ -422,7 +418,7 @@ In the case where more than one pair steps up, the usual process is that the sec
 for the NEXT_NEXT_RELEASE.  If no agreement between the parties can be reached, a formal vote can be called using the
 same mechanism used for board votes.  In this case, contact the board directly for instructions.
 
-Once the release managers are selected the result should be announced on in the same development discussion:
+Once the release managers are selected the result should be announced in the same development discussion:
 
 As an example:
 

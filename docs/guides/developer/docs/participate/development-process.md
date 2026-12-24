@@ -8,9 +8,9 @@ contributed, how they are merged and how releases are done.
 
 *If this document does not answer all of your questions, here is how you can get further help:*
 
-* *Ask on the [Opencast Development List](https://groups.google.com/a/opencast.org/forum/#!forum/dev)*
+* *Ask in [GitHub Discussions](https://github.com/orgs/opencast/discussions)*
 * *Chat with developers on [Matrix (#opencast-community)](https://app.element.io/#/room/#opencast-community:matrix.org)*
-* *Join our weekly technical meeting (see lists or Matrix)*
+* *Join our weekly dev meeting (see the [community calendar](https://calendar.opencast.video))*
 
 
 Contributing Code
@@ -58,7 +58,7 @@ which contains:
 - Whether the feature requires a database schema change.
 - Whether the feature requires an index rebuild
 
-To determine the acceptance of patches, all pull requests will be discussed in the technical meeting.
+To determine the acceptance of patches, all pull requests will be discussed in the dev meeting.
 This protects against inclusion of controversial changes with no broader consent among committers.
 
 
@@ -125,8 +125,8 @@ There are a couple of rules that committers must follow when merging pull reques
 
 * A pull request requires at least one approving review before merging.
     * More reviews are always welcome.
-* A pull request must be approved at the weekly technical meeting before merging (visit https://docs.opencast.org/ for
-  the time and place of the technical meeting).
+* A pull request must be approved at the weekly dev meeting before merging (visit https://docs.opencast.org/ for
+  the time and place of the dev meeting).
 * Reviewing or merging your own pull requests is strongly discouraged, but technically allowed.
     * It is advised to be pragmatic and only do so if necessary.
 
@@ -299,10 +299,12 @@ Finally, after a release is done, more bug fixes may be added to the release bra
 if there are enough commits to be put into a maintenance release.
 
 Even after an Opencast version has been released, more bugs may be found and fixes for them merged into the release
-branch. When the release manager considers that the number or importance of such bug fixes is sufficient, he may decide
-to create a new maintenance release. The version `6.1` above is an example of that.
+branch. When the release manager considers that the number or importance of such bug fixes is sufficient, they may
+decide to create a new maintenance release. The version `6.1` above is an example of that.
 
-With Opencast supporting two major releases, you may find not one, but up to three active release branches.
+With Opencast supporting two major releases, there are usually two active release branches. During the month between
+cutting a new release branch and its release, there are three, e.g. `r/19.x`, `r/20.x` and the new `r/21.x`. Once
+Opencast 21.0 is released, `r/19.x` reaches its end of life.
 
 ![Git branching model with two versions](../img/git-branching-model-two-versions.svg)
 
@@ -387,7 +389,7 @@ As indicated above, the release cycle of a new Opencast version starts when a re
 `develop` after the cut will be part of the next version, but not the one just cut.
 
 This is why the position of release manager for the next Opencast version should be assigned at this point. The current
-release manager should therefore ask for volunteers in the mailing lists. For more details about the rights and
+release manager should therefore ask for volunteers in GitHub Discussions. For more details about the rights and
 responsibilities of a release manager, please have a look at the [Release Manager Guide](release-manager.md).
 
 ### Preparations
@@ -398,19 +400,20 @@ but that they talk to developers and ensure the merge process is driven forward.
 
 #### Release Schedule
 
-Releases should happen twice a year, usually within a time span of 9.5 months between the cut of the previous release
-branch and the final release. The release manager should create a release schedule as soon as possible, identifying when
-the release branch is cut and when the final release will happen. Additionally, he should coordinate with the QA manager
-to identify phases for internal and public testing.
+Major releases happen twice a year, in the middle of May and in the middle of November. About one month before the
+release, the release branch is cut from `develop`, which marks the feature freeze for that version. This leaves roughly
+six months of development on `develop` for each major release.
 
-Usually, a release schedule will look like this:
+The release manager should create a release schedule as soon as possible, identifying when the release branch is cut
+and when the final release will happen, and publish it in the release notes. Additionally, the release manager should
+coordinate with the QA manager to identify phases for internal and public testing.
+
+For example, the release schedule of Opencast 21 looked like this:
 
 |Date                     |Phase
 |-------------------------|------------------------------------------
-|May 15th                 |Feature Freeze
-|May 24th                 |Translation week
-|May 31st                 |Public QA phase
-|June 15th                |Release of Opencast 7.0
+|October 14, 2026         |Release Branch Cut
+|November 18, 2026        |Release of Opencast 21.0
 
 
 ### Release Branch
