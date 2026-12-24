@@ -93,18 +93,19 @@ function createDetails(title, lines, open) {
 
 // The text of the job summary and of the comment. Without a report, requests is null.
 function createText(requests, maxTableLength, showFailed) {
-  const lines = ["## Bruno API tests", ""];
+  const lines = ["## API tests", ""];
   const failed = requests ? filter(requests, "failed") : [];
   if (requests) {
     const seconds = Math.round(requests.reduce((sum, request) => sum + request.seconds, 0));
     lines.push(`**${filter(requests, "passed").length} of ${requests.length} requests passed**, ` +
-      `${failed.length} failed, ${filter(requests, "skipped").length} skipped (${seconds} s)`);
+      `${failed.length} failed, ${filter(requests, "skipped").length} skipped (${seconds} s)`,
+      "", "These tests call the REST API of an Opencast built with this change and check the responses.");
   } else {
     lines.push(NO_REPORT);
   }
   if (failed.length > 0) {
-    lines.push("", "Tests for known bugs in Opencast fail until the bugs are fixed, so not every failure is caused " +
-      "by the tested change.");
+    lines.push("Not every failure is caused by this change: tests for known bugs in Opencast fail until the bugs are " +
+      "fixed.");
   }
   const { HEAD_SHA, RUN_URL, REPORT_URL } = process.env;
   const links = [
@@ -139,12 +140,12 @@ function writeAnnotations(requests) {
     // GitHub leaves out the title in the log, so the name of the request is part of the message.
     annotate([request.name, ...request.reasons].join("\n"), {
       file: path.relative(process.env.GITHUB_WORKSPACE || process.cwd(), path.resolve(request.file)),
-      title: "Bruno: failed request"
+      title: "API tests: failed request"
     });
   }
   if (failed.length > shown.length) {
     annotate(`${failed.length - shown.length} more requests failed. The job summary lists all of them.`,
-      { title: "Bruno: more failed requests" });
+      { title: "API tests: more failed requests" });
   }
 }
 
@@ -171,7 +172,7 @@ if (mode === "--comment") {
   if (requests) {
     writeAnnotations(requests);
   } else {
-    annotate(NO_REPORT, { title: "Bruno: no report" });
+    annotate(NO_REPORT, { title: "API tests: no report" });
     process.exitCode = 1;
   }
 }
