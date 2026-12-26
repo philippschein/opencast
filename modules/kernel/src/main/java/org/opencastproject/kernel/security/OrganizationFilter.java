@@ -37,7 +37,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
 import java.util.List;
@@ -120,7 +119,10 @@ public class OrganizationFilter implements Filter {
     try {
       url = URI.create(httpRequest.getRequestURL().toString()).toURL();
     } catch (IllegalArgumentException e) {
-      throw new MalformedURLException(httpRequest.getRequestURL() + " is not a valid URL");
+      // Jetty accepts characters in the path which are not valid in a URI, e.g. "|"
+      logger.debug("Rejecting request with malformed URL '{}'", httpRequest.getRequestURL(), e);
+      httpResponse.sendError(HttpServletResponse.SC_BAD_REQUEST, "Malformed request URL");
+      return;
     }
 
     Organization org = null;
