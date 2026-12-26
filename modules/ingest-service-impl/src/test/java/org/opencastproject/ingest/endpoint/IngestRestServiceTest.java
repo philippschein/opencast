@@ -137,6 +137,22 @@ public class IngestRestServiceTest {
   }
 
   @Test
+  public void testDiscardMediaPackage() throws Exception {
+    MediaPackage mp = MediaPackageBuilderFactory.newInstance().newMediaPackageBuilder().createNew();
+    Response response = restService.discardMediaPackage(MediaPackageParser.getAsXml(mp));
+    assertEquals(Status.OK.getStatusCode(), response.getStatus());
+  }
+
+  @Test
+  public void testDiscardInvalidMediaPackage() {
+    String blankId = "<mediapackage xmlns=\"http://mediapackage.opencastproject.org\" id=\"\"/>";
+    for (String mediaPackage : new String[] {null, "", "no media package", blankId}) {
+      Response response = restService.discardMediaPackage(mediaPackage);
+      assertEquals(Status.BAD_REQUEST.getStatusCode(), response.getStatus());
+    }
+  }
+
+  @Test
   public void testNoIngestLimit() {
     setupAndTestLimit(null, -1, false);
   }
