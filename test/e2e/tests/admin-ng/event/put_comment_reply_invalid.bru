@@ -1,0 +1,19 @@
+meta {
+  name: put_comment_reply_invalid
+  type: http
+  seq: 32
+}
+
+put {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/comment/{{adminNgCommentId}}/{{adminNgReplyId}}
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  ~text:
+}
+
+assert {
+  res.status: eq 400
+}

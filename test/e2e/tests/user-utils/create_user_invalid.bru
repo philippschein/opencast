@@ -1,0 +1,21 @@
+meta {
+  name: create_user_invalid
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/user-utils/
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  username: {{userUtilsUsername}}-invalid
+  password: 123
+  roles: not-json
+}
+
+assert {
+  res.status: eq 400
+}

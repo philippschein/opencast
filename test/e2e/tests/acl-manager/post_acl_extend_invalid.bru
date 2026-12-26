@@ -1,0 +1,22 @@
+meta {
+  name: post_acl_extend_invalid
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/acl-manager/acl/extend
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  acl: not-json
+  action: write
+  role: ROLE_STUDENT
+  allow: true
+}
+
+assert {
+  res.status: eq 400
+}

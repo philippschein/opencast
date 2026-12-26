@@ -1,0 +1,19 @@
+meta {
+  name: delete_events_invalid
+  type: http
+  seq: 74
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/event/deleteEvents
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "events": "not-a-list" }
+}
+
+assert {
+  res.status: eq 400
+}

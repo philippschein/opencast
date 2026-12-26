@@ -1,0 +1,19 @@
+meta {
+  name: post_series_acl_invalid
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/series/{{internalSeriesId}}/accesscontrol
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  ~acl:
+}
+
+assert {
+  res.status: eq 400
+}

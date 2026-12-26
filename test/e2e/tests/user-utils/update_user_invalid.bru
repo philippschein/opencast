@@ -1,0 +1,20 @@
+meta {
+  name: update_user_invalid
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/user-utils/{{userUtilsUsername}}.json
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  password: 123
+  roles: not-json
+}
+
+assert {
+  res.status: eq 400
+}

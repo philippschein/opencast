@@ -1,0 +1,25 @@
+meta {
+  name: post_multiple_invalid
+  type: http
+  seq: 42
+}
+
+post {
+  url: {{baseUrl}}/recordings/multiple
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  rrule: not-a-rule
+  start: {{recordingsStart}}
+  end: {{recordingsSeriesEnd}}
+  duration: 3600000
+  tz: UTC
+  agent: {{recordingsAgent}}
+  templateMp: {{recordingsMediaPackage}}
+}
+
+assert {
+  res.status: eq 400
+}

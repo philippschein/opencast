@@ -1,0 +1,19 @@
+meta {
+  name: put_event_scheduling_invalid
+  type: http
+  seq: 51
+}
+
+put {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgScheduledEventId}}/scheduling
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  ~scheduling:
+}
+
+assert {
+  res.status: eq 400
+}

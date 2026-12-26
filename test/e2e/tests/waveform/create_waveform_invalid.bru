@@ -1,0 +1,24 @@
+meta {
+  name: create_waveform_invalid
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{workerBaseUrl}}/waveform/create
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  track: not-xml
+  pixelsPerMinute: 200
+  minWidth: 120
+  maxWidth: 2000
+  height: 60
+  color: #000000
+}
+
+assert {
+  res.status: eq 400
+}

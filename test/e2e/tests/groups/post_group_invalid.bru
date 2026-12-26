@@ -1,0 +1,27 @@
+meta {
+  name: post_group_invalid
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/groups
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  name: {{internalLongGroupName}}
+  description: A group created by the Bruno test suite
+  roles: ROLE_USER
+  users: admin
+}
+
+assert {
+  res.status: eq 400
+}
+
+script:pre-request {
+  // Longer than the 128 characters a group name may have.
+  bru.setVar("internalLongGroupName", "bruno group " + "x".repeat(200));
+}

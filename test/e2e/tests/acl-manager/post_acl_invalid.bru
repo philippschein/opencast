@@ -1,0 +1,20 @@
+meta {
+  name: post_acl_invalid
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/acl-manager/acl
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  name: {{aclManagerName}}-invalid
+  acl: not-json
+}
+
+assert {
+  res.status: eq 400
+}

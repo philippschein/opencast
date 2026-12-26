@@ -1,0 +1,20 @@
+meta {
+  name: put_recording_invalid
+  type: http
+  seq: 28
+}
+
+put {
+  url: {{baseUrl}}/recordings/{{recordingsEventId}}
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  start: {{recordingsLaterEnd}}
+  end: {{recordingsLaterStart}}
+}
+
+assert {
+  res.status: eq 400
+}

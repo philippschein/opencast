@@ -1,0 +1,19 @@
+meta {
+  name: create_user_list_invalid
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/user-utils/users.json
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "users": "not-a-list" }
+}
+
+assert {
+  res.status: eq 400
+}

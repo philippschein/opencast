@@ -1,0 +1,22 @@
+meta {
+  name: post_move_by_id_and_date_invalid
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/assets/moveByIdAndDate
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  id: {{assetsEventId}}
+  start: not-a-date
+  end: {{assetsMoveEnd}}
+  target: local-filesystem
+}
+
+assert {
+  res.status: eq 400
+}

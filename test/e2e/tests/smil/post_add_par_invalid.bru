@@ -1,0 +1,19 @@
+meta {
+  name: post_add_par_invalid
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/smil/addPar
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  smil: not-xml
+}
+
+assert {
+  res.status: eq 400
+}

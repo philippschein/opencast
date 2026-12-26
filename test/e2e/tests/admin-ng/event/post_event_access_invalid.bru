@@ -1,0 +1,19 @@
+meta {
+  name: post_event_access_invalid
+  type: http
+  seq: 58
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/access
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  acl: not-json
+}
+
+assert {
+  res.status: eq 400
+}

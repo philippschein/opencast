@@ -1,0 +1,20 @@
+meta {
+  name: post_remove_invalid
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/smil/remove
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  smil: not-xml
+  elementId: {{smilSequenceId}}
+}
+
+assert {
+  res.status: eq 400
+}

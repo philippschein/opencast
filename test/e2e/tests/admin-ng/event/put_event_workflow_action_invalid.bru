@@ -1,0 +1,15 @@
+meta {
+  name: put_event_workflow_action_invalid
+  type: http
+  seq: 66
+}
+
+put {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgUploadEventId}}/workflows/{{adminNgStopWorkflowId}}/action/not-an-action
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 400
+}

@@ -1,0 +1,19 @@
+meta {
+  name: post_staticfile_invalid
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/staticfiles
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  BODY: not-a-file
+}
+
+assert {
+  res.status: eq 400
+}

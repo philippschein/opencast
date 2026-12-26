@@ -10,5 +10,5 @@ auth {
 docs {
   # /user-utils
   
-  The read requests come first. `create_user` creates a user with a unique name (`userUtilsUsername`), `update_user` changes it and `delete_user` deletes it. `create_user_list` creates another user (`userUtilsListUsername`), which `delete_user_list` deletes. Requests that need a user go before `delete_user`.
+  The read requests come first. `create_user` creates a user with a unique name (`userUtilsUsername`), `update_user` changes it and `delete_user` deletes it. `create_user_list` creates another user (`userUtilsListUsername`), which `delete_user_list` deletes. Requests that need a user go before `delete_user`, requests with invalid input at the end.
 }

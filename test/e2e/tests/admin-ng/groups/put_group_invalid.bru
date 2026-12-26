@@ -1,0 +1,27 @@
+meta {
+  name: put_group_invalid
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/admin-ng/groups/{{adminNgGroupId}}
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  name: {{adminNgLongGroupName}}
+  description: Edited by the Bruno test suite
+  roles: ROLE_USER
+  users: admin
+}
+
+assert {
+  res.status: eq 400
+}
+
+script:pre-request {
+  // Longer than the 128 characters a group name may have.
+  bru.setVar("adminNgLongGroupName", "bruno group " + "x".repeat(200));
+}

@@ -1,0 +1,19 @@
+meta {
+  name: post_remove_jobs_invalid
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{baseUrl}}/services/removejobs
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  jobIds: not-json
+}
+
+assert {
+  res.status: eq 400
+}

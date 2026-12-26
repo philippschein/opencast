@@ -1,0 +1,21 @@
+meta {
+  name: post_move_by_id_and_version_invalid
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/assets/moveByIdAndVersion
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  id: {{assetsEventId}}
+  version: not-a-number
+  target: local-filesystem
+}
+
+assert {
+  res.status: eq 400
+}

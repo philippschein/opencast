@@ -1,0 +1,19 @@
+meta {
+  name: post_delete_series_invalid
+  type: http
+  seq: 33
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/series/deleteSeries
+  body: json
+  auth: inherit
+}
+
+body:json {
+  { "series": "not-a-list" }
+}
+
+assert {
+  res.status: eq 400
+}

@@ -1,0 +1,19 @@
+meta {
+  name: post_workflow_properties_invalid
+  type: http
+  seq: 73
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/event/workflowProperties
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  eventIds: not-json
+}
+
+assert {
+  res.status: eq 400
+}

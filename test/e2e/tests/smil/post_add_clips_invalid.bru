@@ -1,0 +1,23 @@
+meta {
+  name: post_add_clips_invalid
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/smil/addClips
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  smil: {{smilWithSequence}}
+  parentId: non-existent-element
+  tracks: <track xmlns="http://mediapackage.opencastproject.org" id="bruno-track-1" type="presenter/source"><mimetype>video/mp4</mimetype><url>{{baseUrl}}/bruno-1.mp4</url></track>
+  start: 0
+  duration: 1000
+}
+
+assert {
+  res.status: eq 400
+}

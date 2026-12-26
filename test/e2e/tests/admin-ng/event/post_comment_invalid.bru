@@ -1,0 +1,19 @@
+meta {
+  name: post_comment_invalid
+  type: http
+  seq: 60
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/comment
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  reason: CUTTING
+}
+
+assert {
+  res.status: eq 400
+}

@@ -1,0 +1,19 @@
+meta {
+  name: put_recording_status_invalid
+  type: http
+  seq: 26
+}
+
+put {
+  url: {{baseUrl}}/recordings/{{recordingsEventId}}/recordingStatus
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  state: not-a-state
+}
+
+assert {
+  res.status: eq 400
+}

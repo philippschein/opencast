@@ -1,0 +1,24 @@
+meta {
+  name: post_job_invalid
+  type: http
+  seq: 32
+}
+
+post {
+  url: {{baseUrl}}/services/job
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  host: {{baseUrl}}
+  operation: NopTest
+  payload: bruno
+  start: false
+  jobLoad: 0.1
+  arg: bruno
+}
+
+assert {
+  res.status: eq 400
+}

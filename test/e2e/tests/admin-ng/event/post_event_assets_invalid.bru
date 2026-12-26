@@ -1,0 +1,20 @@
+meta {
+  name: post_event_assets_invalid
+  type: http
+  seq: 59
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/event/{{adminNgEventId}}/assets
+  body: multipartForm
+  auth: inherit
+}
+
+body:multipart-form {
+  metadata: not-json
+  track_presenter.0: @file(test.mp4)
+}
+
+assert {
+  res.status: eq 400
+}

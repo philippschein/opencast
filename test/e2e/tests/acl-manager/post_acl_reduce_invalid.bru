@@ -1,0 +1,21 @@
+meta {
+  name: post_acl_reduce_invalid
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/acl-manager/acl/reduce
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  acl: not-json
+  action: write
+  role: ROLE_STUDENT
+}
+
+assert {
+  res.status: eq 400
+}

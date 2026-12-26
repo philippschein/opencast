@@ -1,0 +1,19 @@
+meta {
+  name: post_bulk_conflicts_invalid
+  type: http
+  seq: 71
+}
+
+post {
+  url: {{baseUrl}}/admin-ng/event/bulk/conflicts
+  body: formUrlEncoded
+  auth: inherit
+}
+
+body:form-urlencoded {
+  update: not-json
+}
+
+assert {
+  res.status: eq 400
+}
